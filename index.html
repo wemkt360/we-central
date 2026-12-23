@@ -394,6 +394,11 @@ body:has(.mx) .app{max-width:1520px}
 .mx-file{position:relative;overflow:hidden}.mx-file input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .mx-um{display:flex;flex-wrap:wrap;gap:8px}.mx-um .mx-ed{flex:1 1 160px;width:auto}
 textarea.mx-ed{width:100%;resize:vertical}
+.arq-f{margin:0}.arq-f img{width:100%;display:block;border-radius:14px;background:#ecdde2;min-height:90px}.arq-f figcaption{display:none}.arq-sem img{display:none}.arq-sem figcaption{display:block;padding:24px;border-radius:14px;background:var(--creme);text-align:center}
+.arq-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:12px}
+.arq-b{display:inline-block;font:inherit;font-size:14px;text-decoration:none;border:1px solid #ecdde2;background:#fff;color:var(--vinho);border-radius:99px;padding:9px 16px;margin:8px 8px 0 0;cursor:pointer}
+.re-i{flex-wrap:wrap}.re-i .tx{flex:1 1 200px;overflow-wrap:anywhere}.re-d{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.re-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px;align-items:end}.re-f label{margin:0}.re-f input{width:100%}
 </style>
 </head>
 <body>
@@ -1042,7 +1047,7 @@ render=function(){
   agRender();
   const p=perfil(),mat=MATERIAIS.some(m=>m[0]===ui.page),pai=ui.role==='equipe'?'materiais':'aprovar';
   agEu.hidden=ui.role!=='equipe';agEu.innerHTML=`${p.foto?`<img src="${p.foto}" alt="">`:`<i>${esc((p.nome||'?')[0].toUpperCase())}</i>`}<span>${esc(p.nome||'Meu perfil')}</span>`;
-  $('#cli').style.display=['perfil','hoje','agenda','clientes'].includes(ui.page)?'none':'';
+  $('#cli').style.display=['perfil','hoje','agenda','clientes','reemb'].includes(ui.page)?'none':'';
   document.querySelectorAll('#nav button').forEach(b=>{b.hidden=!BARRA[ui.role].includes(b.dataset.v);if(mat&&b.dataset.v===pai)b.setAttribute('aria-current','page')});
   if(mat)$('#view').insertAdjacentHTML('afterbegin',switchMat());
   const rodape=$('.foot');if(rodape)rodape.hidden=ui.role==='equipe'};
@@ -1459,7 +1464,7 @@ async function sincAgenda(){if(!ligado()||ehCliente())return;if(agSinc)return ag
 setInterval(()=>{if(!document.hidden)sincAgenda()},60000);
 
 /* ---- importar os arquivos exportados (so master) ---- */
-const secaoImporta=()=>!(API&&agMaster())?'':`<h2 style="margin-top:30px">Importar dados</h2><section class="tile"><p class="mute">Escolha o arquivo exportado da agenda ou do marketing de influência. Ele vai para o servidor privado.</p><label for="imp">Arquivo .json</label><input id="imp" type="file" accept=".json,application/json"><p id="imp-m" class="note" role="status" hidden></p></section>`;
+const secaoImporta=()=>!(API&&agMaster())?'':`<h2 style="margin-top:30px">Importar dados</h2><section class="tile"><p class="mute">Escolha o arquivo exportado da agenda ou do marketing de influência. Ele vai para o servidor privado.</p><label for="imp">Arquivo .json</label><input id="imp" type="file" accept=".json,application/json"><p id="imp-m" class="note" role="status" hidden></p><label for="imp-arq">PDFs dos briefings, capas e cards</label><input id="imp-arq" type="file" multiple><p id="imp-arq-m" class="note" role="status" hidden></p></section>`;
 function converteAgenda(b){const listas=[['tarefas'],['comercial'],['trafego'],['gp/agenda/tarefas','Paula'],['ceo/agenda/tarefas','Carol']];let n=2e12;
   return listas.flatMap(([k,dono])=>(b[k]||[]).map(t=>({id:++n,quem:t.colab||dono||(k==='trafego'?'Bruno':''),marca:t.cliente||'',titulo:t.titulo||'',prazo:t.prazo||t.semana||'',hora:t.hora||'',tipo:t.tipo||'tarefa',st:t.status||'Pendente',prio:t.prioridade||'Média',nivel:t.nivel||'Médio',obs:t.obs||'',seg:t.tempoSeg||0,
     checklist:(t.checklist||[]).map(c=>({t:c.t,ok:!!c.ok})),links:(t.links||[]).map(l=>typeof l==='string'?l:l.url).filter(u=>/^https?:/i.test(u||'')),restrito:!!dono})))}
@@ -1467,12 +1472,77 @@ document.addEventListener('change',async e=>{if(e.target.id!=='imp')return;const
   try{const j=JSON.parse(await f.text());let pedido,resumo;
     if(j.monitoramento&&j.desafio_marcia){pedido={acao:'importa',tipo:'influencia',marca:'Márcia Cosméticos',dados:JSON.stringify({m:{...j.monitoramento,como:j.como_os_numeros_sao_calculados},d:j.desafio_marcia})};resumo=j.monitoramento.participacoes.length+' participações'}
     else if(j.banco&&j.banco.tarefas){const l=converteAgenda(j.banco);pedido={acao:'importa',tipo:'agenda',dados:JSON.stringify(l)};resumo=l.length+' demandas'}
+    else if(Array.isArray(j.reembolsos)){pedido=reembImporta(j);resumo=pedido.itens.length+' reembolsos'}
     else return diz('Não reconheci esse arquivo. Use a "Exportação completa" da Márcia ou o export da agenda.');
-    if(!confirm('Importar '+resumo+'? Isso substitui o que veio de uma importação anterior.'))return;
+    if(!confirm('Importar '+resumo+(pedido.acao==='reembImporta'?'? Lançamentos que já existem não mudam.':'? Isso substitui o que veio de uma importação anterior.')))return;
     diz('Importando…');const r=await notasApi(pedido);if(!r.ok)return diz(r.erro||'Não deu certo.');
-    if(pedido.tipo==='agenda'){db.agSrv={};db.agenda=[];save();await sincAgenda()}else{INFL=null;await carregaInfl()}
+    if(pedido.acao==='reembImporta'){REEMB=null}else if(pedido.tipo==='agenda'){db.agSrv={};db.agenda=[];save();await sincAgenda()}else{INFL=null;await carregaInfl()}
     avisa('Pronto: '+resumo+' importadas.',8000)}catch(err){diz('Não consegui ler o arquivo.')}});
 
+/* ---- arquivos da Marcia (PDFs, capas, cards) e reembolsos ---- */
+const ARQ_P=6e6,ARQ_URL={};
+const CARDS=['desafio-01','desafio-01-estendido','desafio-02','desafio-03','desafio-04','desafio-05','desafio-06','desafio-07','desafio-08','desafio-09','relampago-carnaval','repescagem-1-29-12','repescagem-2-21-01','ultima-chamada-22-02'];
+const arqTipo=n=>/\.pdf$/i.test(n)?'application/pdf':/\.png$/i.test(n)?'image/png':'image/jpeg';
+async function arqBaixa(nome,passo){
+  const k='arq:'+nome,local=await getBase(k);if(local)return local;
+  const partes=[];let total=1;
+  for(let i=0;i<total;i++){const r=await notasApi({acao:'arqLe',nome,parte:i});if(!r.ok)throw new Error(r.erro||'Arquivo não encontrado.');total=r.total;
+    const bin=atob(r.dados),b=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)b[j]=bin.charCodeAt(j);partes.push(b);if(passo)passo(i+1,total)}
+  const f=new File(partes,nome,{type:arqTipo(nome)});await putBase(k,f);return f}
+async function arqEnvia(f){
+  const pedaco=f.name.match(/^(.+)\.p(\d+)de(\d+)$/),nome=pedaco?pedaco[1]:f.name;
+  if(!/^[\w-]{3,60}\.(pdf|png|jpg)$/i.test(nome))throw new Error('Arquivo não reconhecido: '+f.name);
+  const total=pedaco?+pedaco[3]:Math.max(1,Math.ceil(f.size/ARQ_P));
+  for(let i=0;i<(pedaco?1:total);i++){const parte=pedaco?pedaco[2]-1:i,dados=await paraB64(pedaco?f:f.slice(i*ARQ_P,(i+1)*ARQ_P));
+    await manda({acao:'arqEnvia',nome,parte,total,dados})}}
+let arqFila=Promise.resolve(),arqFeitos=0,arqErros=[];
+document.addEventListener('change',e=>{if(e.target.id!=='imp-arq')return;const fs=[...e.target.files];e.target.value='';
+  for(const f of fs)arqFila=arqFila.then(async()=>{try{await arqEnvia(f);arqFeitos++}catch(err){arqErros.push(f.name+': '+err.message)}
+    const m=document.querySelector('#imp-arq-m');if(m){m.hidden=false;m.textContent=arqFeitos+' enviados'+(arqErros.length?' · falharam: '+arqErros.join('; '):'')}})});
+
+/* capas e cards aparecem quando entram na tela */
+const arqVe=new IntersectionObserver(l=>l.forEach(async x=>{if(!x.isIntersecting)return;const img=x.target;arqVe.unobserve(img);const n=img.dataset.arq;
+  try{ARQ_URL[n]??=URL.createObjectURL(await arqBaixa(n));img.src=ARQ_URL[n]}catch(e){img.closest('.arq-f')?.classList.add('arq-sem')}}),{rootMargin:'200px'});
+new MutationObserver(()=>document.querySelectorAll('img[data-arq]:not([data-v1])').forEach(i=>{i.dataset.v1=1;arqVe.observe(i)})).observe(document.body,{childList:true,subtree:true});
+const arqImg=(nome,alt)=>`<figure class="arq-f"><img data-arq="${esc(nome)}" alt="${esc(alt)}"><figcaption>${esc(alt)}</figcaption></figure>`;
+const mxCards=()=>`<h2 style="margin:24px 0 8px">Cards do desafio</h2><div class="arq-grade">${CARDS.map(n=>`<div>${arqImg(n+'.png',n.replace(/-/g,' '))}<button class="arq-b" data-arq-b="${n}.png">Baixar</button></div>`).join('')}</div>`;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-arq-b]');if(!b)return;const nome=b.dataset.arqB,rot=b.textContent;b.disabled=true;
+  try{const f=await arqBaixa(nome,(i,t)=>b.textContent=t>1?`Baixando ${i}/${t}…`:'Baixando…'),url=ARQ_URL[nome]??=URL.createObjectURL(f);
+    b.textContent=rot;b.disabled=false;
+    const a=document.createElement('a');a.className='arq-b';a.href=url;a.textContent='Abrir';a.target='_blank';a.rel='noopener';
+    const s=document.createElement('a');s.className='arq-b';s.href=url;s.textContent='Salvar';s.download=(b.dataset.arqT||nome.replace(/\.\w+$/,'')).replace(/[^\wÀ-ú ]+/g,'_')+nome.slice(nome.lastIndexOf('.'));
+    b.replaceWith(a,s)}
+  catch(err){b.textContent=rot;b.disabled=false;alert(err.message)}});
+
+/* reembolsos */
+let REEMB=null,reembCarga=null,reF={st:'',quem:''},reMax=40;
+const reais=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+async function reembCarrega(){if(reembCarga)return reembCarga;
+  reembCarga=(async()=>{const r=await notasApi({acao:'reemb'});if(r.ok)REEMB=r;else alert(r.erro);reembCarga=null;render()})();return reembCarga}
+function reembImporta(j){const itens=j.reembolsos.map(r=>({id:String(r.id),data:r.data||'',cliente:r.cliente||'',acao:r.acao||'',motivo:r.motivo||'',quem:[].concat(r.quem||[]),paraQuem:r.paraQuem||'',pix:r.pix||'',valor:Number(r.valor)||0,status:r.status==='Pago'?'Pago':'Pendente',pagoEm:r.pagoEm||'',obs:r.obs||'',comprovantes:(r.comprovantes||[]).map(c=>c.nome)}));
+  const chaves={};for(const p of Object.values(j.pixPadraoPorPessoa||{}))chaves[p.nome]=p.pix;return{acao:'reembImporta',itens,chaves}}
+PAGES.reemb=()=>{const topo=t=>`<div class="head"><h1>Reembolsos</h1></div>${t}`;
+  if(ui.role!=='equipe'||!ligado())return topo('<p class="mute">Área da equipe, no site com login.</p>');
+  if(!REEMB){reembCarrega();return topo('<p class="mute">Carregando…</p>')}
+  const R=REEMB,todos=[...R.itens].sort((a,b)=>String(b.data).localeCompare(String(a.data))),pessoas=[...new Set(todos.map(i=>i.paraQuem).filter(Boolean))].sort();
+  const l=todos.filter(i=>(!reF.st||i.status===reF.st)&&(!reF.quem||i.paraQuem===reF.quem)),soma=x=>x.reduce((a,i)=>a+i.valor,0),pend=l.filter(i=>i.status!=='Pago');
+  const meu=R.master?'':R.pessoa;
+  return topo(`${inKpis([[reais(soma(pend)),'a pagar'],[reais(soma(l)-soma(pend)),'pago'],[reais(soma(l)),'total'],[l.length,'lançamentos']])}
+  ${!R.master&&!R.pessoa?'<p class="note">Um master ainda precisa ligar o seu login ao seu nome para os lançamentos antigos aparecerem.</p>':''}
+  <div class="row ag-bar"><select id="re-st" aria-label="Status">${agOpcoes([['','Todos os status'],['Pendente','Pendente'],['Pago','Pago']],reF.st)}</select>${R.master?`<select id="re-q" aria-label="Pessoa">${agOpcoes([['','Todas as pessoas'],...pessoas.map(p=>[p,p])],reF.quem)}</select>`:''}</div>
+  ${inLista(l.slice(0,reMax).map(i=>`<div class="item re-i"><div class="tx"><b>${reais(i.valor)} · ${esc(i.paraQuem)}</b><div class="mute">${inJunta(inDt(i.data),esc(i.cliente),esc(i.acao),esc(i.motivo))}</div>${i.pix?`<div class="mute">Pix: ${esc(i.pix)}</div>`:''}${i.obs?`<div class="mute">${esc(i.obs)}</div>`:''}${i.comprovantes?.length?`<div class="mute">Comprovante na plataforma antiga: ${esc(i.comprovantes.join(', '))}</div>`:''}</div><div class="re-d"><span class="mx-pill">${esc(i.status)}${i.pagoEm?' · '+inDt(i.pagoEm):''}</span>${R.master?`<button data-re="${i.status==='Pago'?'Pendente':'Pago'}" data-v="${esc(i.id)}">${i.status==='Pago'?'Voltar para pendente':'Marcar como pago'}</button>`:''}</div></div>`),'Nenhum lançamento.')}
+  ${l.length>reMax?'<div class="row"><button data-re="mais">Ver mais</button></div>':''}
+  <h2 style="margin-top:30px">Novo lançamento</h2><form id="f-re" class="tile re-f"><label>Data<input name="data" type="date" required></label><label>Valor (R$)<input name="valor" inputmode="decimal" required></label><label>Cliente<input name="cliente"></label><label>Ação ou evento<input name="acao"></label><label>Tipo de despesa<input name="motivo" placeholder="Uber, alimentação, envio…"></label><label>Para quem<input name="paraQuem" value="${esc(meu)}" required></label><label>Chave Pix<input name="pix" value="${esc(R.chaves?.[meu]||'')}"></label><label>Observação<input name="obs"></label><button class="p">Lançar</button></form>
+  ${R.master?`<h2 style="margin-top:30px">Ligar login a uma pessoa</h2><form id="f-re-l" class="tile re-f"><label>Login<input name="login" placeholder="equipe06" required></label><label>Nome nos lançamentos<input name="pessoa" list="re-nomes" required></label><datalist id="re-nomes">${pessoas.map(p=>`<option value="${esc(p)}">`).join('')}</datalist><button class="p">Ligar</button></form>`:''}`)};
+async function reembManda(d){const r=await notasApi(d);if(!r.ok){alert(r.erro||'Não deu certo.');return false}await reembCarrega();return true}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-re]');if(!b)return;if(b.dataset.re==='mais'){reMax+=40;render();return}b.disabled=true;reembManda({acao:'reembGrava',id:b.dataset.v,status:b.dataset.re})});
+document.addEventListener('change',e=>{if(e.target.id==='re-st'){reF.st=e.target.value;reMax=40;render()}if(e.target.id==='re-q'){reF.quem=e.target.value;reMax=40;render()}});
+document.addEventListener('submit',e=>{const f=e.target;if(f.id!=='f-re'&&f.id!=='f-re-l')return;e.preventDefault();const o=Object.fromEntries(new FormData(f));
+  if(f.id==='f-re-l')return reembManda({acao:'reembLiga',login:o.login.trim(),pessoa:o.pessoa.trim()}).then(ok=>ok&&alert('Ligado.'));
+  o.valor=mxNumero(o.valor);if(!(o.valor>0))return alert('Escreva o valor, por exemplo 34,90.');reembManda({acao:'reembGrava',item:o})});
+NAV.equipe.push(['reemb','Reembolsos']);ICONS.reemb='M4 6h16v12H4zM4 10h16';
+const secaoReemb=()=>ui.role!=='equipe'||!API?'':`<h2 style="margin-top:30px">Reembolsos</h2><section class="tile"><p class="mute">Lançar e acompanhar reembolsos da equipe.</p><div class="row"><button class="p" data-a="go" data-v="reemb">Abrir reembolsos</button></div></section>`;
+{const base=PAGES.perfil;PAGES.perfil=()=>base()+secaoReemb()}
 /* ---- marketing de influencia ---- */
 let INFL=null,inflCarga=null,inflAba='geral',inflQ='',inflCamp='',inflSit='';
 async function carregaInfl(){if(!ligado())return;if(inflCarga)return inflCarga;
@@ -1674,7 +1744,7 @@ document.addEventListener('change',async e=>{if(e.target.dataset?.map!=='arquivo
     else{const buf=await f.arrayBuffer();let t=new TextDecoder('utf-8').decode(buf);if(t.includes('\ufffd'))t=new TextDecoder('windows-1252').decode(buf);linhas=mxCsv(t)}
     mxPreve(mxLeLinhas(linhas))}catch(err){alert(err.message)}});
 const mxEnvioStatus=p=>p.calculado.status_do_envio_exibido||'Sem registro';
-const mxBriefs=(l)=>`<div class="mx-camps">${l.map(b=>`<section class="mx-box"><b>${esc(b.titulo)}</b><p class="mute">${inJunta(esc(b.influenciadora||''),esc(b.periodo||''))}</p><p>${esc(b.resumo||'')}</p>${inLn(b.link)}</section>`).join('')||'<section class="mx-box"><p class="mute">Nenhum briefing.</p></section>'}</div>`;
+const mxBriefs=(l)=>`<div class="mx-camps">${l.map(b=>`<section class="mx-box">${b.codigo_da_capa?arqImg(b.codigo_da_capa+'.jpg',b.titulo):''}<b>${esc(b.titulo)}</b><p class="mute">${inJunta(esc(b.influenciadora||''),esc(b.periodo||''))}</p><p>${esc(b.resumo||'')}</p>${b.codigo_do_pdf?`<button class="arq-b" data-arq-b="${esc(b.codigo_do_pdf)}.pdf" data-arq-t="${esc(b.titulo)}">Ver PDF</button>`:''}${inLn(b.link)}</section>`).join('')||'<section class="mx-box"><p class="mute">Nenhum briefing.</p></section>'}</div>`;
 const mxDaCampanha=(b,c)=>[].concat(b.campanhas||[]).some(v=>v===c.id||v===c.nome||v?.id===c.id);
 
 function mxCampanha(x,c,team){const m=x.m,z=c.numeros,posts=mxPosts(m),ps=m.participacoes.filter(p=>p.campanha_id===c.id),env=ps.filter(p=>p.calculado.situacao!=='Envio a confirmar');
@@ -1720,8 +1790,8 @@ function mxCorpo(x,team){const m=x.m,g=m.resultados.geral,camps=m.campanhas,post
       +mxKpis([['Views medidas',inNum(g.views_medidas),'feed no Instagram e TikTok','forte'],['Stories estimados',inNum(g.stories_estimados),'','k-rosa'],['Alcance estimado',inNum(g.alcance_estimado),'80% das visualizações','k-creme'],['Feed entregue',inNum(g.feeds_total),`${inNum(g.feeds_tiktok)} no TikTok`,'k-laranja'],['Telas de stories',inNum(g.telas_de_stories),'','k-roxo']])
       +`<div class="mx-duas"><section class="mx-box"><h2>Influenciadoras por mês</h2><p class="mute">Pelo mês da primeira postagem na campanha.</p><div class="mx-meses">${meses.map(([k,v],i)=>`<div><b>${v}</b><i style="height:${v/max*150}px;background:${mxBarras[i%4]}"></i><small>${nomes[Number(k.slice(5,7))-1]||esc(k)}</small></div>`).join('')}</div></section>
       <section class="mx-box"><h2>Mais vistas no feed</h2>${mxMaisVistas(m.resultados.mais_vistas_no_feed.slice(0,12).map(p=>({nome:p.nome,v:p.views_medidas,camp:p.campanha})))}</section></div>`}
-  if(inflAba==='brief')return mxTitulo('Briefings','Os PDFs e as capas não vieram no arquivo. Envie-os em Materiais > Briefings.')+mxBriefs(m.briefings);
-  if(inflAba==='desafio')return mxTitulo('Desafio Márcia','Gameficação das influenciadoras.')+inflCorpo(x,team);
+  if(inflAba==='brief')return mxTitulo('Briefings','Toque em Ver PDF para baixar e depois abrir ou salvar.')+mxBriefs(m.briefings);
+  if(inflAba==='desafio')return mxTitulo('Desafio Márcia','Gameficação das influenciadoras.')+inflCorpo(x,team)+mxCards();
   if(inflAba==='como')return mxTitulo('Como ler','Como cada número é calculado.')+inflCorpo(x,team);
   inflAba='geral';return mxInicio(x,team);
 }
