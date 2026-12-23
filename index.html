@@ -8,8 +8,8 @@
 <title>WE Central</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icone-180.png">
-<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-180.png?v=3">
+<link rel="icon" href="icone-192.png?v=3">
 <meta name="claude:search" content="Protótipo de um portal interno de agência de social media, com área do cliente para aprovar a grade e pedir ajustes e área da equipe para subir conteúdos, briefing e relatórios. Usa dados de exemplo.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Forum&display=swap">
 <style>
@@ -1023,9 +1023,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b
 document.addEventListener('submit',e=>{if(e.target.id!=='f-cli')return;e.preventDefault();const f=e.target.elements,nome=limpo(f.nome.value),er=$('#c-e');
   if(!nome||CLIENTS.some(c=>c.toLowerCase()===nome.toLowerCase())){er.textContent=nome?'Essa marca já está cadastrada.':'Escreva o nome da marca.';er.hidden=false;return}
   temTr(0);db.trafego[CLIENTS.length]=f.trf.checked;db.clientes.push({nome,contato:limpo(f.contato.value),insta:limpo(f.insta.value),ads:limpo(f.ads.value)});CLIENTS.push(nome);save();render()});
-document.addEventListener('change',e=>{if(e.target.id==='p-nome'){perfil().nome=limpo(e.target.value);save();render()}
+document.addEventListener('change',e=>{if(e.target.id==='p-nome'){perfil().nome=limpo(e.target.value);save();render();syncConta({nome:perfil().nome})}
   if(e.target.id==='p-foto'){const file=e.target.files[0];if(!file)return;const img=new Image(),url=URL.createObjectURL(file);
-    img.onload=()=>{const c=document.createElement('canvas'),s=Math.min(img.width,img.height);c.width=c.height=256;c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,256,256);URL.revokeObjectURL(url);perfil().foto=c.toDataURL('image/jpeg',.85);save();render()};img.src=url}});
+    img.onload=()=>{const c=document.createElement('canvas'),s=Math.min(img.width,img.height);c.width=c.height=200;c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,200,200);URL.revokeObjectURL(url);perfil().foto=c.toDataURL('image/jpeg',.8);save();render();syncConta({foto:perfil().foto})};img.src=url}});
 
 
 
@@ -1078,7 +1078,7 @@ function showGate(){store('sessionStorage','wec-in',null);gate.hidden=false;docu
   gate.querySelector('form').onsubmit=async e=>{e.preventDefault();const f=e.target.elements,er=$('#l-e'),bt=e.target.querySelector('button.p'),say=t=>{er.textContent=t;er.hidden=false;bt.disabled=false};
     er.hidden=true;if(!API)return say('O login ainda não está ligado ao servidor. Use a demonstração abaixo.');bt.disabled=true;
     try{const r=await (await fetch(API,{method:'POST',body:JSON.stringify({acao:'login',login:f.u.value,senha:f.p.value})})).json();
-      if(!r.ok)return say(r.erro);store('sessionStorage','wec-token',r.token);store('sessionStorage','wec-user',f.u.value.trim().toLowerCase());store('sessionStorage','wec-nome',r.nome);store('sessionStorage','wec-master',r.master?'1':'');enter('equipe')}
+      if(!r.ok)return say(r.erro);entrar(r)}
     catch(x){say('Não consegui falar com o servidor. Confira a internet e tente de novo.')}}}
 gate.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;b.dataset.g==='intro'?showIntro():enter(b.dataset.g)});
 
@@ -1087,6 +1087,43 @@ const foot=document.createElement('div');foot.className='row foot';
 foot.innerHTML='<button data-f="intro">Como usar o app</button><button data-f="out">Sair</button>';
 document.querySelector('main').append(foot);
 foot.addEventListener('click',e=>{const a=e.target.dataset.f;if(a==='intro')showIntro();if(a==='out'){store('sessionStorage','wec-token',null);showGate()}});
+
+/* contas: o mesmo login para equipe e cliente; cada um troca nome, foto, login e senha */
+const ehCliente=()=>store('sessionStorage','wec-papel')==='cliente';
+const marcaIdx=()=>{const m=store('sessionStorage','wec-marca')||store('sessionStorage','wec-nome')||'Sua marca';let i=CLIENTS.findIndex(c=>c.toLowerCase()===m.toLowerCase());if(i<0)i=CLIENTS.push(limpo(m))-1;return i};
+async function pedeConta(dados){try{return await (await fetch(API,{method:'POST',body:JSON.stringify({acao:'conta',token:store('sessionStorage','wec-token'),...dados})})).json()}catch(e){return {ok:false,erro:'Não consegui falar com o servidor. Confira a internet.'}}}
+async function syncConta(dados){if(!API)return;const r=await pedeConta(dados);if(!r.ok)alert(r.erro);else if(dados.nome!==undefined)store('sessionStorage','wec-nome',r.nome)}
+function entrar(r){const s=(k,v)=>store('sessionStorage',k,v),login=r.login;
+  s('wec-token',r.token);s('wec-user',login);s('wec-nome',r.nome);s('wec-master',r.master?'1':'');s('wec-papel',r.papel);s('wec-marca',r.marca||'');
+  const p=perfil();p.nome=r.nome;if(r.foto)p.foto=r.foto;save();enter(r.papel==='cliente'?'cliente':'equipe')}
+const formSenha=()=>`<h2 style="margin-top:30px">Login e senha</h2><section class="tile">${API?`<form id="f-conta">
+  <label for="k-l">Login</label><input id="k-l" name="login" autocomplete="username" autocapitalize="none" value="${esc(usuario())}" minlength="3" maxlength="30" required>
+  <label for="k-n">Nova senha (deixe em branco para manter)</label><input id="k-n" name="nova" type="password" autocomplete="new-password" minlength="8" maxlength="60">
+  <label for="k-r">Repita a nova senha</label><input id="k-r" name="rep" type="password" autocomplete="new-password" maxlength="60">
+  <label for="k-a">Senha atual</label><input id="k-a" name="atual" type="password" autocomplete="current-password" required>
+  <p id="k-m" class="note" role="alert" hidden></p><div class="row"><button class="p">Salvar</button></div></form>`:'<p class="mute">A troca de login e senha funciona no site com login.</p>'}</section>`;
+const contaPerfilBase=PAGES.perfil;
+PAGES.perfil=()=>contaPerfilBase()+formSenha();
+PAGES.conta=()=>{const p=perfil();return `<div class="head"><h1>Minha conta</h1></div>
+  <section class="tile me"><label class="foto" title="Trocar foto">${p.foto?`<img src="${p.foto}" alt="Sua foto">`:`<span>${esc((p.nome||'?')[0].toUpperCase())}</span>`}<input id="p-foto" type="file" accept="image/*" aria-label="Trocar foto"><small>Trocar foto</small></label>
+  <div><label for="p-nome">Seu nome</label><input id="p-nome" maxlength="40" value="${esc(p.nome)}" placeholder="Como você quer aparecer"><p class="mute">Marca: ${esc(CLIENTS[ui.c])}</p></div></section>
+  ${formSenha()}<div class="row"><button data-cfg="intro">Como usar o app</button><button data-cfg="sair">Sair</button></div>`};
+NAV.cliente.push(['conta','Minha conta']);BARRA.cliente.push('conta');
+ICONS.conta=ICONS.perfil;
+const contaRender=render;
+render=function(){
+  if(API&&ehCliente()){ui.role='cliente';ui.c=marcaIdx()}
+  contaRender();
+  if(API){$('.top .seg').style.display='none';if(ehCliente())$('#cli').style.display='none'}
+  if(ui.page==='conta')$('#cli').style.display='none';
+  const b=$('#nav [data-v=conta]');if(b&&!volta.hidden)b.hidden=true};
+document.addEventListener('submit',async e=>{if(e.target.id!=='f-conta')return;e.preventDefault();const f=e.target.elements,m=$('#k-m'),bt=e.target.querySelector('button.p'),diz=t=>{m.textContent=t;m.hidden=false;bt.disabled=false};
+  if(f.nova.value!==f.rep.value)return diz('As duas senhas novas não são iguais.');
+  const antigo=usuario(),novo=f.login.value.trim().toLowerCase();bt.disabled=true;
+  const r=await pedeConta({senhaAtual:f.atual.value,novoLogin:novo,novaSenha:f.nova.value});
+  if(!r.ok)return diz(r.erro);
+  if(r.login!==antigo&&db.perfis?.[antigo]){db.perfis[r.login]=db.perfis[antigo];delete db.perfis[antigo];save()}
+  store('sessionStorage','wec-user',r.login);f.nova.value=f.rep.value=f.atual.value='';diz('Salvo.')});
 
 const who=API&&!store('sessionStorage','wec-token')?null:store('sessionStorage','wec-in');
 if(who)enter(who);else{showGate();if(!store('localStorage','wec-intro'))showIntro()}
