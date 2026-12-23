@@ -399,6 +399,7 @@ textarea.mx-ed{width:100%;resize:vertical}
 .arq-b{display:inline-block;font:inherit;font-size:14px;text-decoration:none;border:1px solid #ecdde2;background:#fff;color:var(--vinho);border-radius:99px;padding:9px 16px;margin:8px 8px 0 0;cursor:pointer}
 .re-i{flex-wrap:wrap}.re-i .tx{flex:1 1 200px;overflow-wrap:anywhere}.re-d{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .re-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px;align-items:end}.re-f label{margin:0}.re-f input{width:100%}
+.brf{margin:0 0 16px}.brf summary{cursor:pointer;font-weight:700}.brf form{margin-top:14px}
 </style>
 </head>
 <body>
@@ -1543,6 +1544,22 @@ document.addEventListener('submit',e=>{const f=e.target;if(f.id!=='f-re'&&f.id!=
 NAV.equipe.push(['reemb','Reembolsos']);ICONS.reemb='M4 6h16v12H4zM4 10h16';
 const secaoReemb=()=>ui.role!=='equipe'||!API?'':`<h2 style="margin-top:30px">Reembolsos</h2><section class="tile"><p class="mute">Lançar e acompanhar reembolsos da equipe.</p><div class="row"><button class="p" data-a="go" data-v="reemb">Abrir reembolsos</button></div></section>`;
 {const base=PAGES.perfil;PAGES.perfil=()=>base()+secaoReemb()}
+/* ---- briefings enviados pelo app ---- */
+const brfForm=x=>`<details class="mx-box brf"><summary>+ Subir briefing</summary><form id="f-brf" class="re-f"><label>Título<input name="titulo" required></label><label>Campanha<select name="campanha"><option value="">Nenhuma</option>${x.m.campanhas.map(c=>`<option>${esc(c.nome)}</option>`).join('')}</select></label><label>Influenciadora<input name="influenciadora"></label><label>Período<input name="periodo" placeholder="janeiro de 2027"></label><label>Resumo<input name="resumo"></label><label>Link (opcional)<input name="link" type="url"></label><label>PDF<input name="pdf" type="file" accept=".pdf,application/pdf"></label><label>Capa (opcional)<input name="capa" type="file" accept="image/png,image/jpeg"></label><button class="p">Enviar</button><p class="note" role="status" hidden></p></form></details>`;
+document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='f-brf')return;e.preventDefault();
+  const o=Object.fromEntries(new FormData(f)),pdf=f.pdf.files[0],capa=f.capa.files[0],b=f.querySelector('button'),m=f.querySelector('.note'),diz=t=>{m.textContent=t;m.hidden=false};
+  if(!pdf&&!o.link)return diz('Escolha o PDF ou cole um link.');
+  if(pdf&&(!/\.pdf$/i.test(pdf.name)||pdf.size>32e6))return diz('O arquivo precisa ser um PDF de até 32 MB.');
+  if(capa&&capa.size>5e6)return diz('A capa precisa ter até 5 MB.');
+  b.disabled=true;
+  try{const cod='brf'+Date.now();
+    if(pdf){diz('Enviando o PDF…');await arqEnvia(new File([pdf],cod+'.pdf'))}
+    if(capa){diz('Enviando a capa…');await arqEnvia(new File([capa],cod+'c.jpg'))}
+    await manda({acao:'brfAdd',marca:inflDados().marca,item:JSON.stringify({titulo:o.titulo,campanha:o.campanha,influenciadora:o.influenciadora,periodo:o.periodo,resumo:o.resumo,link:o.link,codigo_do_pdf:pdf?cod:'',codigo_da_capa:capa?cod+'c':''})});
+    INFL=null;await carregaInfl();avisa('Briefing enviado.',4000)}
+  catch(err){b.disabled=false;diz(err.message)}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-brf]');if(!b||!confirm('Apagar este briefing?'))return;b.disabled=true;
+  try{await manda({acao:'brfApaga',marca:inflDados().marca,id:b.dataset.brf});INFL=null;await carregaInfl()}catch(err){b.disabled=false;alert(err.message)}});
 /* ---- marketing de influencia ---- */
 let INFL=null,inflCarga=null,inflAba='geral',inflQ='',inflCamp='',inflSit='';
 async function carregaInfl(){if(!ligado())return;if(inflCarga)return inflCarga;
@@ -1744,7 +1761,7 @@ document.addEventListener('change',async e=>{if(e.target.dataset?.map!=='arquivo
     else{const buf=await f.arrayBuffer();let t=new TextDecoder('utf-8').decode(buf);if(t.includes('\ufffd'))t=new TextDecoder('windows-1252').decode(buf);linhas=mxCsv(t)}
     mxPreve(mxLeLinhas(linhas))}catch(err){alert(err.message)}});
 const mxEnvioStatus=p=>p.calculado.status_do_envio_exibido||'Sem registro';
-const mxBriefs=(l)=>`<div class="mx-camps">${l.map(b=>`<section class="mx-box">${b.codigo_da_capa?arqImg(b.codigo_da_capa+'.jpg',b.titulo):''}<b>${esc(b.titulo)}</b><p class="mute">${inJunta(esc(b.influenciadora||''),esc(b.periodo||''))}</p><p>${esc(b.resumo||'')}</p>${b.codigo_do_pdf?`<button class="arq-b" data-arq-b="${esc(b.codigo_do_pdf)}.pdf" data-arq-t="${esc(b.titulo)}">Ver PDF</button>`:''}${inLn(b.link)}</section>`).join('')||'<section class="mx-box"><p class="mute">Nenhum briefing.</p></section>'}</div>`;
+const mxBriefs=(l)=>`<div class="mx-camps">${l.map(b=>`<section class="mx-box">${b.codigo_da_capa?arqImg(b.codigo_da_capa+'.jpg',b.titulo):''}<b>${esc(b.titulo)}</b><p class="mute">${inJunta(esc(b.influenciadora||''),esc(b.periodo||''))}</p><p>${esc(b.resumo||'')}</p>${b.codigo_do_pdf?`<button class="arq-b" data-arq-b="${esc(b.codigo_do_pdf)}.pdf" data-arq-t="${esc(b.titulo)}">Ver PDF</button>`:''}${inLn(b.link)}${b.do_app&&ui.role==='equipe'?`<button class="arq-b" data-brf="${esc(b.id)}">Apagar</button>`:''}</section>`).join('')||'<section class="mx-box"><p class="mute">Nenhum briefing.</p></section>'}</div>`;
 const mxDaCampanha=(b,c)=>[].concat(b.campanhas||[]).some(v=>v===c.id||v===c.nome||v?.id===c.id);
 
 function mxCampanha(x,c,team){const m=x.m,z=c.numeros,posts=mxPosts(m),ps=m.participacoes.filter(p=>p.campanha_id===c.id),env=ps.filter(p=>p.calculado.situacao!=='Envio a confirmar');
@@ -1790,7 +1807,7 @@ function mxCorpo(x,team){const m=x.m,g=m.resultados.geral,camps=m.campanhas,post
       +mxKpis([['Views medidas',inNum(g.views_medidas),'feed no Instagram e TikTok','forte'],['Stories estimados',inNum(g.stories_estimados),'','k-rosa'],['Alcance estimado',inNum(g.alcance_estimado),'80% das visualizações','k-creme'],['Feed entregue',inNum(g.feeds_total),`${inNum(g.feeds_tiktok)} no TikTok`,'k-laranja'],['Telas de stories',inNum(g.telas_de_stories),'','k-roxo']])
       +`<div class="mx-duas"><section class="mx-box"><h2>Influenciadoras por mês</h2><p class="mute">Pelo mês da primeira postagem na campanha.</p><div class="mx-meses">${meses.map(([k,v],i)=>`<div><b>${v}</b><i style="height:${v/max*150}px;background:${mxBarras[i%4]}"></i><small>${nomes[Number(k.slice(5,7))-1]||esc(k)}</small></div>`).join('')}</div></section>
       <section class="mx-box"><h2>Mais vistas no feed</h2>${mxMaisVistas(m.resultados.mais_vistas_no_feed.slice(0,12).map(p=>({nome:p.nome,v:p.views_medidas,camp:p.campanha})))}</section></div>`}
-  if(inflAba==='brief')return mxTitulo('Briefings','Toque em Ver PDF para baixar e depois abrir ou salvar.')+mxBriefs(m.briefings);
+  if(inflAba==='brief')return mxTitulo('Briefings','Toque em Ver PDF para baixar e depois abrir ou salvar.')+(team?brfForm(x):'')+mxBriefs(m.briefings);
   if(inflAba==='desafio')return mxTitulo('Desafio Márcia','Gameficação das influenciadoras.')+inflCorpo(x,team)+mxCards();
   if(inflAba==='como')return mxTitulo('Como ler','Como cada número é calculado.')+inflCorpo(x,team);
   inflAba='geral';return mxInicio(x,team);
