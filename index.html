@@ -388,6 +388,12 @@ body:has(.mx) .app{max-width:1520px}
 .mx-ap.a-nao{background:var(--rosa);border-color:var(--rosa);color:var(--vinho)}
 .mx-quando{display:block;font-size:11px;opacity:.65;margin-top:3px;padding-left:6px}
 @media (min-width:761px){.mx-tab td{min-width:70px}.mx-tab td:first-child{min-width:190px}.mx-tab td[data-l="Dados de envio"],.mx-tab td[data-l="Observação"]{min-width:240px}.mx-tab td[data-l="Produto"],.mx-tab td[data-l="Nicho"],.mx-tab td[data-l="Cabelo"]{min-width:130px}}
+.mx-bt{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mx-bt button,.mx-file{font:inherit;font-size:14px;border:1px solid #ecdde2;background:#fff;color:var(--vinho);border-radius:99px;padding:10px 16px;cursor:pointer}
+.mx-bt .mx-ok{background:var(--vinho);border-color:var(--vinho);color:var(--creme)}
+.mx-file{position:relative;overflow:hidden}.mx-file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.mx-um{display:flex;flex-wrap:wrap;gap:8px}.mx-um .mx-ed{flex:1 1 160px;width:auto}
+textarea.mx-ed{width:100%;resize:vertical}
 </style>
 </head>
 <body>
@@ -924,8 +930,10 @@ PAGES.perfil=()=>{const p=perfil(),ids=CLIENTS.map((c,i)=>i).filter(i=>!soMinhas
 const mine2=i=>[...db.docs.filter(d=>d.c===i),...(db.days||[]).filter(d=>d.c===i)];
 
 /* agenda da equipe: mesma mecanica da Agenda WeMKT (semana, visao geral com porcentagens, quadro, tarefa com checklist, links e tempo). So master cria, edita e apaga. */
-const AG_AREAS=[['Atendimento',['Beea','Sabrina','Jéssica','Oliver']],['Comercial',['Luiz','Paulo']],['Tráfego pago',['Bruno']],['Gestão',['Paula']],['Carol',['Carol']]];
+const AG_AREAS=[['Atendimento',['Beea','Jéssica','Oliver']],['Comercial',['Luiz','Paulo']],['Tráfego pago',['Bruno']],['Gestão',['Paula']],['Carol',['Carol']]];
 const AG_RESTRITO=['Paula','Carol'];
+/* agendas retiradas do app: as demandas ficam guardadas no servidor, mas nao aparecem */
+const AG_FORA=['Sabrina'],agTira=l=>l.filter(t=>!AG_FORA.includes(t.quem));
 const AG_ST=['Pendente','Em andamento','Parcial','Feito','Cancelado'],AG_PRIO=['Alta','Média','Baixa','Diária','Reunião'],AG_NIVEL=['Baixo','Médio','Alto'],AG_TIPO={tarefa:'Tarefa',fixa:'Fixa',reuniao:'Reunião'};
 const agMaster=()=>API?store('sessionStorage','wec-master')==='1':store('sessionStorage','wec-sim')!=='equipe';
 const agIso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
@@ -1428,6 +1436,9 @@ for(const k of ['perfil','conta']){const base=PAGES[k];if(base)PAGES[k]=()=>base
 
 /* ---- agenda compartilhada no servidor ---- */
 db.agSrv??={};
+db.agenda=agTira(db.agenda);
+for(const [k,v] of Object.entries(db.agSrv))if(AG_FORA.includes(JSON.parse(v).quem))delete db.agSrv[k];
+if(AG_FORA.includes(perfil().agenda))perfil().agenda='';
 let agSinc=null;
 const agAutoBase=agAuto;agAuto=function(){if(!API)agAutoBase()};
 async function sincAgenda(){if(!ligado()||ehCliente())return;if(agSinc)return agSinc;
@@ -1440,6 +1451,7 @@ async function sincAgenda(){if(!ligado()||ehCliente())return;if(agSinc)return ag
     let itens=r.itens;
     if(muda.length||apaga.length){const g=await notasApi({acao:'agendaGrava',muda,apaga});if(!g.ok)return;itens=g.itens}
     const antes=JSON.stringify(db.agenda);
+    itens=agTira(itens);
     db.agenda=itens;db.agSrv=Object.fromEntries(itens.map(t=>[t.id,JSON.stringify(t)]));save();
     if(JSON.stringify(db.agenda)!==antes&&!$('#dlg').open&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName))render();
   }finally{agSinc=null}})();
@@ -1570,6 +1582,97 @@ function mxSquads(s){const l=(s?.nomes||[]).filter(p=>inCasa(p.nome,p.instagram)
   if(!s?.nomes?.length)return '<section class="mx-box"><p class="mute">Nenhum squad montado.</p></section>';
   const nota=[].concat(s.consideracoes||[]).filter(v=>typeof v==='string'&&v).map(v=>'<p>'+esc(v)+'</p>').join('');
   return (nota?'<section class="mx-box">'+nota+'</section>':'')+inBusca()+[...new Set(l.map(p=>p.squad))].map(n=>{const g=l.filter(p=>p.squad===n);return '<h2>Squad '+esc(String(n||'').replace(/^squad\s*/i,''))+'</h2>'+mxTabela(['Perfil','Papel','Valor','Observação'],g.map(p=>[mxPessoa(p.nome,p.instagram,p.seguidores),esc(p.papel||''),p.valor_reais?'<b>R$ '+esc(inNum(p.valor_reais))+'</b>':'',esc(p.observacao||'')]))}).join('')}
+/* mapear perfis: subir planilha (Excel ou CSV), colar ou digitar, e cadastrar nos orcamentos */
+let mxNovos=null;
+const mxCols={nome:['nome','name','influenciadora','influenciador','influencer','nomecompleto'],instagram:['instagram','insta','arroba','usuario','perfil','link','linkdoinstagram','user'],seguidores:['seguidores','followers','numerodeseguidores'],nicho:['nicho','categoria'],cabelo:['cabelo','tipodecabelo'],engajamento:['engajamento','taxadeengajamento'],valor_reais:['valor','valorr','valorreais','orcamento','cache','preco'],status:['status','situacao'],aprovacao_para_orcar:['aprovacao','aprovacaoparaorcar'],retorno_marcia:['retornodamarcia','retorno','observacao','observacoes','obs']};
+const mxTitulos=['Nome','Instagram','Seguidores','Nicho','Cabelo','Engajamento','Valor (R$)','Status','Aprovação','Retorno da Márcia'];
+const mxChaves=['nome','instagram','seguidores','nicho','cabelo','engajamento','valor_reais','status','aprovacao_para_orcar','retorno_marcia'];
+const mxNorm=s=>String(s??'').trim()==='@'?'arroba':String(s??'').normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g,'');
+const mxNumero=v=>{const t=String(v).replace(/R\$|\s/g,'');const n=Number(t.includes(',')||/^\d{1,3}(\.\d{3})+$/.test(t)?t.replace(/\./g,'').replace(',','.'):t);return t!==''&&isFinite(n)?n:null};
+const mxHandle=v=>{const t=String(v??'').trim(),m=t.match(/instagram\.com\/([^/?#\s]+)/i);return (m?m[1]:t).replace(/^@/,'').replace(/\/+$/,'')};
+const mxId=p=>p.instagram?'@'+mxHandle(p.instagram).toLowerCase():'n:'+String(p.nome||'').trim().toLowerCase();
+
+function mxCsv(txt){
+  txt=txt.replace(/^\ufeff/,'');const l1=txt.split('\n')[0],sep=['\t',';',','].sort((a,b)=>l1.split(b).length-l1.split(a).length)[0];
+  const linhas=[[]];let c='',asp=false;
+  for(let i=0;i<txt.length;i++){const ch=txt[i];
+    if(asp){if(ch==='"'){if(txt[i+1]==='"'){c+='"';i++}else asp=false}else c+=ch}
+    else if(ch==='"'&&c==='')asp=true;
+    else if(ch===sep){linhas[linhas.length-1].push(c);c=''}
+    else if(ch==='\n'){linhas[linhas.length-1].push(c);c='';linhas.push([])}
+    else if(ch!=='\r')c+=ch}
+  linhas[linhas.length-1].push(c);return linhas}
+
+async function mxXlsx(buf){
+  const v=new DataView(buf),b=new Uint8Array(buf),txt=new TextDecoder();let f=buf.byteLength-22;
+  while(f>=0&&v.getUint32(f,true)!==0x06054b50)f--;
+  if(f<0)throw new Error('Arquivo Excel inválido.');
+  const arq={};let p=v.getUint32(f+16,true);
+  for(let i=0,n=v.getUint16(f+10,true);i<n;i++){
+    const met=v.getUint16(p+10,true),tam=v.getUint32(p+20,true),ln=v.getUint16(p+28,true),le=v.getUint16(p+30,true),lc=v.getUint16(p+32,true),loc=v.getUint32(p+42,true);
+    arq[txt.decode(b.subarray(p+46,p+46+ln))]={met,tam,loc};p+=46+ln+le+lc}
+  const abre=async n=>{const a=arq[n];if(!a)return null;const ini=a.loc+30+v.getUint16(a.loc+26,true)+v.getUint16(a.loc+28,true),d=b.subarray(ini,ini+a.tam);
+    const s=a.met===0?txt.decode(d):await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    return new DOMParser().parseFromString(s,'application/xml')};
+  const textos=await abre('xl/sharedStrings.xml'),ss=textos?[...textos.getElementsByTagName('si')].map(s=>[...s.getElementsByTagName('t')].map(t=>t.textContent).join('')):[];
+  const aba=Object.keys(arq).filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a,b)=>a.match(/\d+/)[0]-b.match(/\d+/)[0])[0];
+  const x=await abre(aba);if(!x)throw new Error('Não achei a planilha dentro do arquivo.');
+  return [...x.getElementsByTagName('row')].map(r=>{const l=[];for(const c of r.getElementsByTagName('c')){
+    const col=[...(c.getAttribute('r')||'').replace(/\d/g,'')].reduce((s,ch)=>s*26+ch.charCodeAt(0)-64,0)-1,t=c.getAttribute('t'),val=c.getElementsByTagName('v')[0]?.textContent;
+    l[col<0?l.length:col]=t==='s'?ss[Number(val)]:t==='inlineStr'?c.textContent:val??''}
+    return Array.from(l,z=>z??'')})}
+
+function mxLeLinhas(linhas){
+  const acha=l=>{const m={};l.forEach((t,i)=>{const n=mxNorm(t);const k=Object.keys(mxCols).find(k=>mxCols[k].includes(n)||(k==='instagram'&&n==='arroba'));if(k&&!(k in m))m[k]=i});return m};
+  let ini=-1,mapa={};for(let i=0;i<Math.min(10,linhas.length);i++){const m=acha(linhas[i]);if('nome' in m||'instagram' in m){ini=i;mapa=m;break}}
+  if(ini<0)throw new Error('Não achei as colunas. A primeira linha precisa ter Nome ou Instagram.');
+  return linhas.slice(ini+1).map(l=>{const o={};for(const [k,i] of Object.entries(mapa)){const t=String(l[i]??'').trim();if(t)o[k]=t}
+    if(o.instagram)o.instagram=mxHandle(o.instagram);
+    if(o.seguidores&&/^\d+(\.\d{3})*$/.test(o.seguidores))o.seguidores=Number(o.seguidores.replace(/\./g,''));
+    if(o.valor_reais!==undefined){const n=mxNumero(o.valor_reais);if(n===null)delete o.valor_reais;else o.valor_reais=n}
+    if(!o.nome&&o.instagram)o.nome=o.instagram;return o}).filter(o=>o.nome)}
+
+const mxCampAtual=()=>{const x=inflDados(),id=inflAba.slice(2),c=x.m.campanhas.find(c=>c.id===id),k=Object.keys(x.m.orcamentos||{}).find(k=>id===k||id.startsWith(k));return{x,c,k,lista:k?x.m.orcamentos[k]:[]}};
+
+function mxMapear(c,lista){
+  const n=mxNovos&&mxNovos.camp===c.id?mxNovos:null,ja=new Set(lista.map(mxId));
+  let previa='';
+  if(n){const vistos=new Set(),novos=[];let rep=0;for(const p of n.itens){const id=mxId(p);if(ja.has(id)||vistos.has(id))rep++;else{vistos.add(id);novos.push(p)}}
+    n.novos=novos;
+    previa=`<section class="mx-box"><h2>Conferir antes de cadastrar</h2><p><b>${novos.length}</b> perfis novos${rep?` · ${rep} já estavam na lista e ficam como estão`:''}</p>
+      <div class="mx-bt">${novos.length?`<button data-map="salvar" class="mx-ok">Cadastrar ${novos.length} perfis</button>`:''}<button data-map="limpar">Cancelar</button></div></section>`
+      +mxTabela(['Perfil','Nicho','Cabelo','Valor','Status'],novos.map(p=>[mxPessoa(p.nome,p.instagram,p.seguidores),esc(p.nicho||''),esc(p.cabelo||''),p.valor_reais!==undefined?'R$ '+esc(inNum(p.valor_reais)):'',esc(p.status||'A orçar')]))}
+  return previa+`<section class="mx-box"><h2>Subir planilha</h2><p class="mute">Excel (.xlsx) ou CSV. A primeira linha precisa ter pelo menos <b>Nome</b> ou <b>Instagram</b>.</p>
+      <div class="mx-bt"><label class="mx-file mx-ok">Escolher arquivo<input type="file" data-map="arquivo" accept=".xlsx,.csv,.tsv,.txt"></label><button data-map="modelo">Baixar modelo</button></div></section>
+    <section class="mx-box"><h2>Ou colar da planilha</h2><textarea id="map-txt" class="mx-ed" rows="5" placeholder="Copie as linhas no Excel ou Google Planilhas, com o título das colunas, e cole aqui"></textarea><div class="mx-bt"><button data-map="colar">Ler o que colei</button></div></section>
+    <section class="mx-box"><h2>Ou adicionar uma pessoa</h2><div class="mx-um"><input id="map-nome" class="mx-ed" placeholder="Nome" aria-label="Nome"><input id="map-insta" class="mx-ed" placeholder="@ do Instagram" aria-label="Instagram"><input id="map-seg" class="mx-ed" placeholder="Seguidores" aria-label="Seguidores"></div><div class="mx-bt"><button data-map="um">Adicionar</button></div></section>
+    <section class="mx-box"><h2>Exportar</h2><p class="mute">${lista.length} perfis nesta campanha.</p><div class="mx-bt"><button data-map="exportar">Baixar a lista atual</button></div></section>`}
+
+function mxBaixa(nome,linhas){
+  const cel=v=>{let t=String(v??'');if(/^[=+\-@]/.test(t))t="'"+t;return /[";\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+linhas.map(l=>l.map(cel).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download=nome;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+
+function mxPreve(itens){const{c}=mxCampAtual();if(!itens.length){alert('Não achei nenhum perfil para cadastrar.');return}mxNovos={camp:c.id,itens:itens.slice(0,500)};render();scrollTo(0,0)}
+
+document.addEventListener('click',async e=>{const b=e.target.closest('button[data-map]');if(!b)return;const a=b.dataset.map,{x,c,lista}=mxCampAtual();
+  try{
+    if(a==='modelo')mxBaixa('modelo-mapeamento.csv',[mxTitulos,['Nome da pessoa','@usuario','120.000','Beleza','Cacheado','','','A orçar','','']]);
+    if(a==='exportar')mxBaixa('mapeamento-'+c.id+'.csv',[mxTitulos,...lista.map(p=>mxChaves.map(k=>k==='valor_reais'&&typeof p[k]==='number'?String(p[k]).replace('.',','):p[k]??''))]);
+    if(a==='colar')mxPreve(mxLeLinhas(mxCsv(document.querySelector('#map-txt').value)));
+    if(a==='um'){const nome=document.querySelector('#map-nome').value.trim(),insta=mxHandle(document.querySelector('#map-insta').value),seg=document.querySelector('#map-seg').value.trim();
+      if(!nome&&!insta){alert('Escreva o nome ou o @.');return}mxPreve([{nome:nome||insta,instagram:insta,seguidores:seg}])}
+    if(a==='limpar'){mxNovos=null;render()}
+    if(a==='salvar'&&mxNovos?.novos?.length){b.disabled=true;b.textContent='Cadastrando…';
+      const r=await notasApi({acao:'orcAdd',marca:x.marca,campanha:c.id,itens:mxNovos.novos});
+      if(!r.ok){alert('Não cadastrou: '+(r.erro||'tente de novo.'));render();return}
+      x.m.orcamentos=x.m.orcamentos||{};(x.m.orcamentos[r.lista]=x.m.orcamentos[r.lista]||[]).push(...r.itens);mxNovos=null;mxTab='mapa';mxZera();render();scrollTo(0,0);alert(r.itens.length+' perfis cadastrados.')}
+  }catch(err){alert(err.message)}});
+document.addEventListener('change',async e=>{if(e.target.dataset?.map!=='arquivo')return;const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{if(/\.xls$/i.test(f.name))throw new Error('Esse formato antigo (.xls) não abre. Salve como .xlsx ou CSV.');
+    if(f.size>5e6)throw new Error('Arquivo grande demais (máximo 5 MB).');
+    let linhas;if(/\.xlsx$/i.test(f.name))linhas=await mxXlsx(await f.arrayBuffer());
+    else{const buf=await f.arrayBuffer();let t=new TextDecoder('utf-8').decode(buf);if(t.includes('\ufffd'))t=new TextDecoder('windows-1252').decode(buf);linhas=mxCsv(t)}
+    mxPreve(mxLeLinhas(linhas))}catch(err){alert(err.message)}});
 const mxEnvioStatus=p=>p.calculado.status_do_envio_exibido||'Sem registro';
 const mxBriefs=(l)=>`<div class="mx-camps">${l.map(b=>`<section class="mx-box"><b>${esc(b.titulo)}</b><p class="mute">${inJunta(esc(b.influenciadora||''),esc(b.periodo||''))}</p><p>${esc(b.resumo||'')}</p>${inLn(b.link)}</section>`).join('')||'<section class="mx-box"><p class="mute">Nenhum briefing.</p></section>'}</div>`;
 const mxDaCampanha=(b,c)=>[].concat(b.campanhas||[]).some(v=>v===c.id||v===c.nome||v?.id===c.id);
@@ -1578,7 +1681,7 @@ function mxCampanha(x,c,team){const m=x.m,z=c.numeros,posts=mxPosts(m),ps=m.part
   const chave=o=>Object.keys(o||{}).find(k=>c.id===k||c.id.startsWith(k));
   const orc=chave(m.orcamentos),map=chave(m.mapeamento_por_campanha),lista=orc?m.orcamentos[orc]:map?m.mapeamento_por_campanha[map]:[];
   const ativas=ps.filter(p=>['Publicou','Parcial'].includes(p.calculado.situacao)),cposts=m.postagens.filter(p=>p.campanha_id===c.id),brs=m.briefings.filter(b=>mxDaCampanha(b,c));
-  const abas=[['resumo','Resumo'],...(team&&(lista.length||c.tipo==='contratada')?[['mapa',c.tipo==='contratada'?'Orçamentos':'Mapeamento',lista.length]]:[]),...(team&&c.tipo==='contratada'?[['squads','Squads',(m.squads?.[chave(m.squads)]?.nomes||[]).length]]:[]),...(team?[['envios','Envios',ps.length]]:[]),['ativas','Influenciadoras ativas',ativas.length],['posts','Postagens',cposts.length],['brief','Briefings',brs.length]];
+  const abas=[['resumo','Resumo'],...(team&&(lista.length||c.tipo==='contratada')?[['mapa',c.tipo==='contratada'?'Orçamentos':'Mapeamento',lista.length]]:[]),...(team&&c.tipo==='contratada'?[['mapear','+ Mapear perfis']]:[]),...(team&&c.tipo==='contratada'?[['squads','Squads',(m.squads?.[chave(m.squads)]?.nomes||[]).length]]:[]),...(team?[['envios','Envios',ps.length]]:[]),['ativas','Influenciadoras ativas',ativas.length],['posts','Postagens',cposts.length],['brief','Briefings',brs.length]];
   if(!abas.some(a=>a[0]===mxTab))mxTab='resumo';
   let corpo='';
   if(mxTab==='resumo'){const fun=[...(z.mapeadas?[['Mapeadas',z.mapeadas]]:[]),['Enviadas',z.enviadas],['Receberam',z.receberam],['Publicaram',z.publicaram]],max=Math.max(1,...fun.map(a=>a[1]));
@@ -1587,6 +1690,7 @@ function mxCampanha(x,c,team){const m=x.m,z=c.numeros,posts=mxPosts(m),ps=m.part
       +`<div class="mx-duas"><section class="mx-box"><h2>Funil da campanha</h2>${fun.map((a,i)=>`<div class="mx-funil"><span>${a[0]}</span><u><s style="width:${a[1]/max*100}%;background:${mxBarras[i%4]}"></s></u><b>${inNum(a[1])}</b></div>`).join('')}<h2>Entregas</h2><p>${inNum(z.feeds_total)} feeds (${inNum(z.feeds_instagram)} no Instagram e ${inNum(z.feeds_tiktok)} no TikTok) e ${inNum(z.telas_de_stories)} telas de stories.</p></section>
       <section class="mx-box"><h2>Mais vistas no feed</h2>${mxMaisVistas(Object.entries(vistas).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([nome,v])=>({nome,v,camp:c.nome})))}</section></div>`}
   else if(mxTab==='mapa')corpo=orc?mxOrcamento(lista):c.tipo==='contratada'?'<section class="mx-box"><p class="mute">Nenhum orçamento cadastrado.</p></section>':mxPerfis(m,lista);
+  else if(mxTab==='mapear')corpo=mxMapear(c,lista);
   else if(mxTab==='squads')corpo=mxSquads(m.squads?.[chave(m.squads)]);
   else if(mxTab==='envios'){const st=mxContagem(ps,mxEnvioStatus),l=ps.filter(p=>(!mxChip||mxEnvioStatus(p)===mxChip)&&inCasa(p.nome,p.instagram));
     corpo=mxChips([['','Todos',ps.length],...Object.entries(st).map(([k,q])=>[k,k,q])],mxChip)+inBusca()+mxTabela(['Influenciadora','Produto','Status do envio','Rastreio','WhatsApp','Dados de envio','Publicou'],l.map(p=>{const e=p.envio||{};return[mxPessoa(p.nome,p.instagram,p.seguidores),esc(p.produto||''),`<span class="mx-pill">${esc(mxEnvioStatus(p))}</span>`,esc(e.rastreio||''),esc(e.whatsapp||''),esc(e.dados_de_envio||''),mxSit(p.calculado.situacao)]}))}
