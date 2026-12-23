@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="WE Central">
 <title>WE Central</title>
@@ -308,6 +308,10 @@ nav button{position:relative}nav button[data-n]::after{content:attr(data-n);posi
 .play{position:absolute;left:50%;top:50%;translate:-50% -50%;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--creme);color:var(--vinho);font-size:22px;text-decoration:none;z-index:1;animation:halo 4s ease-out infinite}
 .abas{position:sticky;top:0;z-index:2;margin:8px 0 14px}#pv[hidden],#nt[hidden]{display:none}.nota-est button{font-size:28px;line-height:1;padding:6px 10px;color:var(--laranja)}.estrelas{color:var(--laranja);letter-spacing:2px}#nt textarea{width:100%}
 #sync{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:60;background:var(--vinho);color:var(--creme);padding:8px 16px;border-radius:99px;font-size:13px;max-width:92vw}#sync[hidden]{display:none}
+*{touch-action:manipulation}input,select,textarea{font-size:16px!important}
+#trava{position:fixed;inset:0;z-index:90;background:var(--vinho);color:var(--creme);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;text-align:center}#trava[hidden]{display:none}
+.in-abas{flex-wrap:wrap;margin-bottom:18px}details summary{cursor:pointer}.ag-kpis strong{font-size:clamp(19px,5.4vw,38px);overflow-wrap:anywhere}.ag-kpis>*{min-width:0}
+@media (max-width:760px){#nav{gap:2px}#nav button{flex:1 1 0;min-width:0;padding-left:0;padding-right:0;font-size:10px}#nav button[hidden]{display:none}}
 </style>
 </head>
 <body>
@@ -1244,14 +1248,14 @@ async function envia(){
 async function recebe(){
   const r=await manda({acao:'materiais'}),vindos=new Set();let mudou=false;
   for(const m of r.itens){let item;try{item=JSON.parse(m.item)}catch(e){continue}
-    let c=CLIENTS.findIndex(n=>n.toLowerCase()===m.marca.toLowerCase());if(c<0)c=CLIENTS.push(limpo(m.marca))-1;
-    item.c=c;const lista=item.tipo==='conteudo'?db.days:db.docs,i=lista.findIndex(d=>String(d.id)===String(item.id)),antes=lista[i];vindos.add(String(item.id));
+    const nomeNovo=API?marcaReal(m.marca,item):m.marca;const marca=nomeNovo||m.marca;let c=CLIENTS.findIndex(n=>n.toLowerCase()===marca.toLowerCase());if(c<0&&nomeNovo!==null)c=CLIENTS.push(limpo(marca))-1;
+    item.c=c;if(nomeNovo===null)continue;const lista=item.tipo==='conteudo'?db.days:db.docs,i=lista.findIndex(d=>String(d.id)===String(item.id)),antes=lista[i];vindos.add(String(item.id));
     /* mudanca feita aqui e ainda nao enviada vale mais que a copia do servidor */
     if(antes&&db.srv[antes.id]&&db.srv[antes.id]!==assina(antes))continue;
     const s=assina(item);if(antes&&assina(antes)===s&&(db.ver[item.id]||0)===(item.ver||0)){db.srv[item.id]=s;continue}
     if((db.ver[item.id]||0)!==(item.ver||0))await esquece(item);
     if(antes&&!ehCliente()){if(item.st==='Ajuste'&&antes.st!=='Ajuste')agAjuste(item);if(item.st!=='Ajuste'&&antes.st==='Ajuste')agFecha(item)}
-    if(i<0)lista.push(item);else lista[i]=item;db.ver[item.id]=item.ver||0;db.srv[item.id]=s;mudou=true}
+    if(i<0)lista.push(item);else lista[i]=item;db.ver[item.id]=item.ver||0;db.srv[item.id]=s;if(marca!==m.marca&&!ehCliente()){db.srv[item.id]='x';denovo=true}mudou=true}
   for(const id of Object.keys(db.srv))if(!vindos.has(id)){for(const k of['docs','days']){const n=db[k].length;db[k]=db[k].filter(d=>String(d.id)!==id);mudou=mudou||n!==db[k].length}delete db.srv[id]}
   save();return mudou}
 
@@ -1283,8 +1287,146 @@ setInterval(()=>{if(!document.hidden)sincroniza()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sincroniza()});
 addEventListener('beforeunload',e=>{if(sincando&&aviso.textContent.startsWith('Enviando'))e.preventDefault()});
 
+/* ---- entrar direto, sair de verdade e biometria do aparelho ---- */
+const CHAVES=['wec-in','wec-token','wec-user','wec-nome','wec-master','wec-papel','wec-marca'];
+const lembrado=()=>{try{return JSON.parse(store('localStorage','wec-lembra'))}catch(e){return null}};
+const lembra=()=>{if(!API||!store('sessionStorage','wec-token'))return;const o={};for(const k of CHAVES)o[k]=store('sessionStorage',k)||'';store('localStorage','wec-lembra',JSON.stringify(o))};
+if(API&&!store('sessionStorage','wec-token')){const o=lembrado();if(o&&o['wec-token'])for(const k of CHAVES)store('sessionStorage',k,o[k])}
+const gateBase=showGate;
+showGate=function(){const o=lembrado();if(API&&o&&!store('sessionStorage','wec-token')){fetch(API,{method:'POST',body:JSON.stringify({acao:'sair',token:o['wec-token']})}).catch(()=>{});store('localStorage','wec-lembra',null);store('localStorage','wec-bio',null);INFL=null;travaEl.hidden=true}gateBase()};
+
+const bioBytes=n=>crypto.getRandomValues(new Uint8Array(n));
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const deB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const temBio=()=>!!(API&&window.PublicKeyCredential&&navigator.credentials);
+async function ativaBio(){try{const nome=store('sessionStorage','wec-user')||'eu';
+  const c=await navigator.credentials.create({publicKey:{rp:{name:'WE Central'},user:{id:bioBytes(16),name:nome,displayName:store('sessionStorage','wec-nome')||nome},challenge:bioBytes(32),pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},timeout:60000}});
+  store('localStorage','wec-bio',b64(c.rawId));render()}catch(e){alert('Não deu para ativar a biometria neste aparelho.')}}
+const travaEl=document.createElement('div');travaEl.id='trava';travaEl.hidden=true;
+travaEl.innerHTML='<h1>WE Central</h1><p>Use o rosto ou a digital para entrar.</p><button class="p" id="tr-ok">Desbloquear</button><button id="tr-senha">Entrar com senha</button><p id="tr-m" role="status"></p>';
+document.body.append(travaEl);
+async function destrava(){try{await navigator.credentials.get({publicKey:{challenge:bioBytes(32),allowCredentials:[{type:'public-key',id:deB64(store('localStorage','wec-bio'))}],userVerification:'required',timeout:60000}});travaEl.hidden=true;$('#tr-m').textContent=''}catch(e){$('#tr-m').textContent='Não reconheci. Tente de novo.'}}
+const bioTrava=()=>{if(temBio()&&store('localStorage','wec-bio')&&store('sessionStorage','wec-token')){travaEl.hidden=false}};
+let saiu=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saiu=Date.now();else if(saiu&&Date.now()-saiu>3e5)bioTrava()});
+document.addEventListener('click',e=>{if(e.target.id==='tr-ok')destrava();if(e.target.id==='tr-senha'){travaEl.hidden=true;store('sessionStorage','wec-token',null);showGate()}
+  if(e.target.id==='bio-on')ativaBio();if(e.target.id==='bio-off'){store('localStorage','wec-bio',null);render()}});
+const secaoBio=()=>!temBio()?'':`<h2 style="margin-top:30px">Entrar com o rosto ou a digital</h2><section class="tile"><p class="mute">${store('localStorage','wec-bio')?'Ativado neste aparelho.':'Usa a biometria do próprio celular. O app não vê o seu rosto.'}</p><div class="row">${store('localStorage','wec-bio')?'<button id="bio-off">Desativar</button>':'<button class="p" id="bio-on">Ativar biometria</button>'}</div></section>`;
+for(const k of ['perfil','conta']){const base=PAGES[k];if(base)PAGES[k]=()=>base()+secaoBio()+(k==='perfil'?secaoImporta():'')}
+
+/* ---- agenda compartilhada no servidor ---- */
+db.agSrv??={};
+let agSinc=null;
+const agAutoBase=agAuto;agAuto=function(){if(!API)agAutoBase()};
+async function sincAgenda(){if(!ligado()||ehCliente())return;if(agSinc)return agSinc;
+  agSinc=(async()=>{try{
+    const r=await notasApi({acao:'agenda'});if(!r.ok)return;
+    if(!r.itens.length&&!Object.keys(db.agSrv).length)return;
+    const local=new Map(db.agenda.filter(t=>t.id>=1e12).map(t=>[String(t.id),t]));
+    const muda=[...local.values()].filter(t=>db.agSrv[t.id]!==JSON.stringify(t));
+    const apaga=Object.keys(db.agSrv).filter(id=>!local.has(id));
+    let itens=r.itens;
+    if(muda.length||apaga.length){const g=await notasApi({acao:'agendaGrava',muda,apaga});if(!g.ok)return;itens=g.itens}
+    const antes=JSON.stringify(db.agenda);
+    db.agenda=itens;db.agSrv=Object.fromEntries(itens.map(t=>[t.id,JSON.stringify(t)]));save();
+    if(JSON.stringify(db.agenda)!==antes&&!$('#dlg').open&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName))render();
+  }finally{agSinc=null}})();
+  return agSinc}
+setInterval(()=>{if(!document.hidden)sincAgenda()},60000);
+
+/* ---- importar os arquivos exportados (so master) ---- */
+const secaoImporta=()=>!(API&&agMaster())?'':`<h2 style="margin-top:30px">Importar dados</h2><section class="tile"><p class="mute">Escolha o arquivo exportado da agenda ou do marketing de influência. Ele vai para o servidor privado.</p><label for="imp">Arquivo .json</label><input id="imp" type="file" accept=".json,application/json"><p id="imp-m" class="note" role="status" hidden></p></section>`;
+function converteAgenda(b){const listas=[['tarefas'],['comercial'],['trafego'],['gp/agenda/tarefas','Paula'],['ceo/agenda/tarefas','Carol']];let n=2e12;
+  return listas.flatMap(([k,dono])=>(b[k]||[]).map(t=>({id:++n,quem:t.colab||dono||(k==='trafego'?'Bruno':''),marca:t.cliente||'',titulo:t.titulo||'',prazo:t.prazo||t.semana||'',hora:t.hora||'',tipo:t.tipo||'tarefa',st:t.status||'Pendente',prio:t.prioridade||'Média',nivel:t.nivel||'Médio',obs:t.obs||'',seg:t.tempoSeg||0,
+    checklist:(t.checklist||[]).map(c=>({t:c.t,ok:!!c.ok})),links:(t.links||[]).map(l=>typeof l==='string'?l:l.url).filter(u=>/^https?:/i.test(u||'')),restrito:!!dono})))}
+document.addEventListener('change',async e=>{if(e.target.id!=='imp')return;const f=e.target.files[0],m=$('#imp-m'),diz=t=>{m.textContent=t;m.hidden=false};if(!f)return;
+  try{const j=JSON.parse(await f.text());let pedido,resumo;
+    if(j.monitoramento&&j.desafio_marcia){pedido={acao:'importa',tipo:'influencia',marca:'Márcia Cosméticos',dados:JSON.stringify({m:{...j.monitoramento,como:j.como_os_numeros_sao_calculados},d:j.desafio_marcia})};resumo=j.monitoramento.participacoes.length+' participações'}
+    else if(j.banco&&j.banco.tarefas){const l=converteAgenda(j.banco);pedido={acao:'importa',tipo:'agenda',dados:JSON.stringify(l)};resumo=l.length+' demandas'}
+    else return diz('Não reconheci esse arquivo. Use a "Exportação completa" da Márcia ou o export da agenda.');
+    if(!confirm('Importar '+resumo+'? Isso substitui o que veio de uma importação anterior.'))return;
+    diz('Importando…');const r=await notasApi(pedido);if(!r.ok)return diz(r.erro||'Não deu certo.');
+    if(pedido.tipo==='agenda'){db.agSrv={};db.agenda=[];save();await sincAgenda()}else{INFL=null;await carregaInfl()}
+    avisa('Pronto: '+resumo+' importadas.',8000)}catch(err){diz('Não consegui ler o arquivo.')}});
+
+/* ---- marketing de influencia ---- */
+let INFL=null,inflCarga=null,inflAba='geral',inflQ='',inflCamp='',inflSit='';
+async function carregaInfl(){if(!ligado())return;if(inflCarga)return inflCarga;
+  inflCarga=(async()=>{const r=await notasApi({acao:'infl'});if(r.ok){INFL=r.marcas;for(const x of INFL)if(!CLIENTS.some(c=>c.toLowerCase()===x.marca.toLowerCase()))CLIENTS.push(limpo(x.marca))}inflCarga=null;render()})();return inflCarga}
+const inNum=v=>Number(v||0).toLocaleString('pt-BR');
+const inDt=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'sem data';
+const inLn=u=>/^https?:\/\//i.test(u||'')?`<a href="${esc(u)}" target="_blank" rel="noopener">abrir</a>`:'';
+const inKpis=l=>`<div class="ag-kpis">${l.map(([v,t])=>`<section class="tile"><strong>${v}</strong><p class="mute">${esc(t)}</p></section>`).join('')}</div>`;
+const inItem=(t,sub,dir='',av)=>`<div class="item"><div class="av">${esc((av||t||'?')[0].toUpperCase())}</div><div class="tx"><b>${esc(t)}</b><div class="mute">${sub}</div></div>${dir}</div>`;
+const inLista=(l,vazio='Nada por aqui.')=>`<div class="list">${l.join('')||`<p class="mute">${vazio}</p>`}</div>`;
+const inJunta=(...p)=>p.filter(Boolean).join(' · ');
+const inflDados=()=>INFL&&(INFL.find(x=>x.marca.toLowerCase()===CLIENTS[ui.c]?.toLowerCase())||INFL[0]);
+const inflAbas=team=>[['geral','Visão geral'],['pessoas','Influenciadoras'],['posts','Postagens'],['res','Resultados'],['brief','Briefings'],['desafio','Desafio'],...(team?[['perfis','Perfis e orçamentos'],['trafego','Tráfego'],['como','Como ler']]:[])];
+const inBusca=(campanhas)=>`<div class="row ag-bar"><input id="in-q" type="search" placeholder="Buscar nome ou @" aria-label="Buscar" value="${esc(inflQ)}">${campanhas?`<select id="in-c" aria-label="Campanha"><option value="">Todas as campanhas</option>${agOpcoes(campanhas.map(c=>[c.id,c.nome]),inflCamp)}</select>`:''}</div>`;
+const inCasa=(...campos)=>!inflQ||campos.join(' ').toLowerCase().includes(inflQ.toLowerCase());
+function inflCorpo(x,team){const m=x.m,d=x.d,g=m.resultados.geral,camps=m.campanhas;
+  if(inflAba==='geral')return inKpis([[inNum(g.enviadas),'enviadas'],[inNum(g.publicaram),`publicaram · ${g.percentual_publicaram}%`],[inNum(g.falta_publicar),'falta publicar'],[inNum(g.views_medidas),'views medidas'],[inNum(g.visualizacoes_totais),'visualizações totais (com stories estimados)'],[inNum(g.alcance_estimado),'alcance estimado']])
+    +`<h2>Campanhas</h2><div class="ag-dias">${camps.map(c=>{const z=c.numeros;return `<section class="tile ag-pessoa" data-in="camp" data-v="${esc(c.id)}" tabindex="0" role="button"><div class="ag-tt">${agAnel((z.percentual_publicaram||0)/100)}<div><h3>${esc(c.nome)}</h3><p class="mute">${c.tipo==='contratada'?'Contratada':'Permuta'}, ${esc(c.status)}</p></div></div><p class="mute">${inNum(z.enviadas)} enviadas · ${inNum(z.publicaram)} publicaram · ${inNum(z.views_medidas)} views</p></section>`}).join('')}</div>`
+    +`<h2>Últimas postagens</h2>`+inLista([...m.postagens].sort((a,b)=>String(b.data_da_postagem).localeCompare(String(a.data_da_postagem))).slice(0,8).map(p=>inItem(p.influenciadora,inJunta(esc(p.campanha),inDt(p.data_da_postagem),inNum(p.views_medidas)+' views'))));
+  if(inflAba==='pessoas'){const sits=[...new Set(m.participacoes.map(p=>p.calculado.situacao))];
+    const l=m.participacoes.filter(p=>(!inflCamp||p.campanha_id===inflCamp)&&(!inflSit||p.calculado.situacao===inflSit)&&inCasa(p.nome,p.instagram)).sort((a,b)=>String(a.nome).localeCompare(String(b.nome)));
+    return inBusca(camps)+`<div class="row ag-bar"><select id="in-s" aria-label="Situação"><option value="">Todas as situações</option>${agOpcoes(sits,inflSit)}</select><span class="mute">${l.length} participações</span></div>`
+    +inLista(l.map(p=>{const z=p.calculado,e=p.envio||{};return inItem(p.nome,inJunta('@'+esc(p.instagram||''),inNum(p.seguidores)+' seguidores',esc(p.campanha),esc(p.produto||''),`${z.feeds_total} feed · ${z.telas_de_stories} stories`,inNum(z.views_medidas)+' views',team&&e.whatsapp?'WhatsApp '+esc(e.whatsapp):'',team&&e.rastreio?'rastreio '+esc(e.rastreio):'',team&&e.dados_de_envio?esc(e.dados_de_envio):'',team&&z.valoracao_usada_reais?'valoração R$ '+inNum(z.valoracao_usada_reais):'',p.observacao?esc(p.observacao):''),`<span class="pill ${z.situacao==='Publicou'?'Aprovado':'Pendente'}">${esc(z.situacao)}</span>`)}))}
+  if(inflAba==='posts'){const l=m.postagens.filter(p=>(!inflCamp||p.campanha_id===inflCamp)&&inCasa(p.influenciadora,p.instagram)).sort((a,b)=>String(b.data_da_postagem).localeCompare(String(a.data_da_postagem)));
+    return inBusca(camps)+`<p class="mute">${l.length} postagens</p>`+inLista(l.map(p=>inItem(p.influenciadora,inJunta(esc(p.campanha),inDt(p.data_da_postagem),`${p.feeds_instagram} feed IG · ${p.feeds_tiktok} TikTok · ${p.telas_de_stories} stories`,inNum(p.views_medidas)+' views',...[].concat(p.links_instagram||[],p.links_tiktok||[]).map(inLn)))))}
+  if(inflAba==='res'){const meses=Object.entries(m.resultados.influenciadoras_por_mes_da_primeira_postagem),max=Math.max(1,...meses.map(a=>a[1]));
+    return inKpis([[inNum(g.feeds_total),'feeds'],[inNum(g.telas_de_stories),'telas de stories'],[inNum(g.receberam),'receberam'],[inNum(g.desistencias),'desistências']])
+    +`<h2>Influenciadoras por mês</h2><section class="tile">${meses.map(([k,v])=>`<div class="ag-barra"><span>${k.split('-').reverse().join('/')}</span><i><b style="width:${v/max*100}%"></b></i><span>${v}</span></div>`).join('')}</section><h2>Mais vistas no feed</h2>`
+    +inLista(m.resultados.mais_vistas_no_feed.slice(0,20).map(p=>inItem(p.posicao+'º '+p.nome,inJunta('@'+esc(p.instagram||''),esc(p.campanha)),`<b>${inNum(p.views_medidas)}</b>`,p.nome)))}
+  if(inflAba==='brief')return `<p class="mute">Os PDFs e as capas não vieram no arquivo. Envie-os em Materiais &gt; Briefings.</p>`+inLista(m.briefings.map(b=>inItem(b.titulo,inJunta(esc(b.influenciadora||''),esc(b.periodo||''),esc(b.resumo||''),inLn(b.link)))));
+  if(inflAba==='desafio')return inKpis([[d.semana_atual,'semana atual'],[d.desafios.length,'desafios'],[d.postagens.length,'conteúdos enviados'],[d.ranking_no_pareo.length,'no páreo']])
+    +`<h2>Ranking</h2>`+inLista(d.ranking_no_pareo.map(p=>inItem(p.posicao+'º '+p.nome,inJunta(p.desafios_cumpridos+' desafios',inNum(p.views)+' views'),`<b>${inNum(p.pontos)} pts</b>`,p.nome)))
+    +`<h2>Premiação</h2>`+inLista(Object.entries(d.premiacao).map(([k,v])=>inItem(k+'º lugar',esc(v))))
+    +`<h2>Desafios</h2>`+inLista(d.desafios.map(z=>inItem(z.numero+'. '+z.tema,esc(z.proposta)+`<details><summary>Ideias</summary>${(z.ideias||[]).map(i=>`<p>${esc(i)}</p>`).join('')}</details>`,'',String(z.numero))))
+    +`<h2>Conteúdos enviados</h2>`+inLista(d.postagens.map(p=>inItem(p.nome||p.participante,inJunta('desafio '+esc(p.desafio??''),inDt(p.data_da_postagem),inNum(p.views)+' views',inNum(p.pontos)+' pts',inLn(p.link_instagram),inLn(p.link_tiktok)))))
+    +`<h2>Regras</h2>`+inLista(Object.entries(d.mecanica).map(([k,v])=>inItem(k,esc(v))))
+    +(team?`<h2>Participantes</h2>`+inLista(d.participantes.map(p=>inItem(p.nome,inJunta('@'+esc(p.instagram||''),p.whatsapp?'WhatsApp '+esc(p.whatsapp):'',p.email?esc(p.email):'',p.calculado?`${p.calculado.pontos} pts · ${esc(p.calculado.situacao)}`:''))))
+      +`<h2>Mensagens do grupo</h2>`+inLista(d.mensagens.map(p=>inItem(inDt(p.data)+' · '+p.tipo,`<details><summary>${esc(p.status)}</summary><p style="white-space:pre-wrap">${esc(p.texto)}</p></details>`,'',p.tipo)))
+      +`<h2>Checklist</h2>`+inLista(d.checklist.filter(c=>c.semana===d.semana_atual).map(c=>inItem(c.tarefa,c.feita?'feita':'a fazer','',c.feita?'✓':'○'))):'');
+  if(inflAba==='perfis'){const sel=(t,l)=>{const f=l.filter(p=>inCasa(p.nome,p.arroba||p.instagram));return f.length?`<h2>${esc(t)} · ${f.length}</h2>`+inLista(f.slice(0,60).map(p=>inItem(p.nome||p.arroba||p.instagram,inJunta('@'+esc(p.arroba||p.instagram||''),p.seguidores?inNum(p.seguidores)+' seguidores':'',esc(p.nicho||''),esc(p.cabelo||''),p.valor_reais?'R$ '+inNum(p.valor_reais):'',esc(p.status||''),esc(p.observacao||p.retorno_marcia||'')))))+(f.length>60?'<p class="mute">Mostrando 60. Busque para ver os outros.</p>':''):''};
+    const nome=id=>camps.find(c=>c.id===id)?.nome||id;
+    return inBusca()+Object.entries(m.banco_de_perfis).map(([k,l])=>sel('Banco de perfis: '+k,l)).join('')+Object.entries(m.mapeamento_por_campanha).map(([k,l])=>sel('Mapeamento: '+nome(k),l)).join('')+Object.entries(m.orcamentos).map(([k,l])=>sel('Orçamentos: '+nome(k),l)).join('')
+      +Object.entries(m.squads).map(([k,s])=>sel('Squads: '+nome(k),(s.nomes||[]).map(p=>({nome:p.n||p.nome,arroba:p.h||p.instagram,seguidores:p.s||p.seguidores,valor_reais:p.v||p.valor_reais,status:p.g||p.squad,observacao:p.o||p.observacao})))).join('')}
+  if(inflAba==='trafego')return inLista(m.trafego.map(t=>inItem(t.influenciadora,inJunta('incluído '+inDt(t.data_de_inclusao),t.impulsionado_em?'impulsionado '+inDt(t.impulsionado_em):'pendente',inLn(t.link)))));
+  return inLista(Object.entries(x.m.como||{}).filter(a=>typeof a[1]==='string').map(([k,v])=>inItem(k,esc(v))))}
+PAGES.influencia=()=>{const team=ui.role==='equipe';
+  if(!ligado())return '<div class="head"><h1>Marketing de influência</h1></div><p class="mute">Disponível no site com login.</p>';
+  if(!INFL){carregaInfl();return '<div class="head"><h1>Marketing de influência</h1></div><p class="mute">Carregando…</p>'}
+  const x=inflDados();
+  if(!x)return `<div class="head"><h1>Marketing de influência</h1></div><p class="mute">Nada importado ainda.${team?' Um master importa o arquivo em Perfil &gt; Importar dados.':''}</p>`;
+  if(!inflAbas(team).some(a=>a[0]===inflAba))inflAba='geral';
+  return `<div class="head"><h1>${esc(x.marca)}</h1><p class="mute">Marketing de influência</p></div><div class="seg2 in-abas">${inflAbas(team).map(([k,n])=>`<button data-in="aba" data-v="${k}" aria-pressed="${k===inflAba}">${n}</button>`).join('')}</div>${inflCorpo(x,team)}`};
+NAV.equipe.push(['influencia','Influência']);NAV.cliente.push(['influencia','Influência']);
+ICONS.influencia='M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z';
+document.addEventListener('click',e=>{const b=e.target.closest('[data-in]');if(!b)return;if(b.dataset.in==='aba'){inflAba=b.dataset.v;inflQ='';inflCamp='';inflSit=''}else{inflAba='pessoas';inflCamp=b.dataset.v}render()});
+document.addEventListener('change',e=>{if(e.target.id==='in-c'){inflCamp=e.target.value;render()}if(e.target.id==='in-s'){inflSit=e.target.value;render()}if(e.target.id==='in-q'){inflQ=e.target.value;render()}});
+
+const extraRender=render;
+render=function(){extraRender();lembra();
+  const b=$('#nav [data-v=influencia]');if(b)b.hidden=ui.role==='cliente'&&!(INFL&&INFL.length)};
+const extraEntrar=entrar;
+entrar=function(r){extraEntrar(r);lembra();carregaInfl();sincAgenda()};
+
+if(API)for(const el of document.querySelectorAll('body *'))if(!el.children.length&&el.textContent.startsWith('Protótipo de layout'))el.hidden=true;
+/* no site com login so existem marcas reais; os exemplos ficam na demonstracao */
+const EXEMPLOS=['Clínica Aurora','Padaria Trigal','Studio Lume'];
+const marcaReal=(nome,d)=>!EXEMPLOS.includes(nome)?nome:/verdun/i.test((d.file||'')+' '+(d.title||''))?'Padaria Verdun':(d.file||d.imgs)?nome:null;
+if(API){const antigas=[...CLIENTS],cad=n=>{if(n!=='Márcia Cosméticos'&&!db.clientes.some(c=>c.nome===n))db.clientes.push({nome:n,contato:'',insta:'',ads:''})};
+  const destino=new Map();
+  if(!db.semExemplo){for(const k of['docs','days'])db[k]=db[k].filter(d=>{const n=marcaReal(antigas[d.c],d);if(!n){delete db.srv[d.id];return false}destino.set(d,n);cad(n);return true});
+    db.reports=[];db.trafego={};db.lixeira=[]}
+  else for(const d of[...db.docs,...db.days])destino.set(d,antigas[d.c]);
+  CLIENTS.splice(0,CLIENTS.length,...new Set(['Márcia Cosméticos',...db.clientes.map(c=>c.nome).filter(n=>db.semExemplo||!EXEMPLOS.includes(n)||[...destino.values()].includes(n))]));
+  for(const[d,n]of destino){let i=CLIENTS.indexOf(n);if(i<0)i=CLIENTS.push(n)-1;d.c=i}
+  db.semExemplo=1;ui.c=0;save()}
+
 const who=API&&!store('sessionStorage','wec-token')?null:store('sessionStorage','wec-in');
-if(who){enter(who);sincroniza()}else{showGate();if(!store('localStorage','wec-intro'))showIntro()}
+if(who){enter(who);sincroniza();carregaInfl();sincAgenda();bioTrava()}else{showGate();if(!store('localStorage','wec-intro'))showIntro()}
 
 </script>
 </body>
