@@ -312,6 +312,61 @@ nav button{position:relative}nav button[data-n]::after{content:attr(data-n);posi
 #trava{position:fixed;inset:0;z-index:90;background:var(--vinho);color:var(--creme);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;text-align:center}#trava[hidden]{display:none}
 .in-abas{flex-wrap:wrap;margin-bottom:18px}details summary{cursor:pointer}.ag-kpis strong{font-size:clamp(18px,5.4vw,26px);overflow-wrap:anywhere}.ag-kpis>*{min-width:0}
 @media (max-width:760px){#nav{gap:2px}#nav button{flex:1 1 0;min-width:0;padding-left:0;padding-right:0;font-size:10px}#nav button[hidden]{display:none}}
+body:has(.mx) .app{max-width:1520px}
+.mx{display:grid;grid-template-columns:200px minmax(0,1fr);gap:22px;align-items:start}
+.mx *{box-sizing:border-box;min-width:0}
+.mx-menu{background:var(--vinho);color:var(--creme);border-radius:24px;padding:16px 10px;display:flex;flex-direction:column;gap:2px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}
+.mx-marca{padding:0 8px 10px}.mx-marca b{display:block;font-size:15px}.mx-marca small{opacity:.75;font-size:11px}
+.mx-menu h4{margin:12px 8px 4px;font-size:11px;font-weight:600;opacity:.65}
+.mx-menu button{display:flex;flex-direction:row;justify-content:flex-start;flex:none;height:auto;min-height:0;line-height:1.3;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;font-size:13px;padding:8px;border-radius:12px;cursor:pointer}
+.mx-menu button i{width:8px;height:8px;border-radius:50%;border:1px solid var(--creme);flex:none}
+.mx-menu button[aria-current=true]{background:var(--creme);color:var(--vinho);font-weight:700}
+.mx-main{display:flex;flex-direction:column;gap:18px}
+.mx-main h2{margin:0;font-size:18px}
+.mx-h h1{margin:0}.mx-h p{margin:4px 0 0}
+.mx-hc{background:var(--c);color:var(--f);border-radius:24px;padding:20px 24px}.mx-hc h1{color:var(--f)}
+.mx-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.mx-k{background:#fff;border-radius:20px;padding:14px 16px;border-top:5px solid var(--vinho);display:flex;flex-direction:column;gap:2px}
+.mx-k span{font-size:12px;font-weight:600}.mx-k strong{font-size:26px;line-height:1.15;white-space:nowrap}.mx-k small{font-size:11px;opacity:.75}
+.mx-k.forte{background:var(--vinho);color:var(--creme)}.mx-k.k-rosa{background:var(--rosa)}.mx-k.k-creme{background:var(--creme);border-top-color:var(--laranja)}.mx-k.k-laranja{background:color-mix(in srgb,var(--laranja) 16%,#fff);border-top-color:var(--laranja)}.mx-k.k-roxo{background:color-mix(in srgb,var(--roxo) 12%,#fff);border-top-color:var(--roxo)}
+.mx-leg{display:flex;flex-wrap:wrap;gap:14px;margin:-10px 0 0;font-size:12px}.mx-leg span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:5px}
+.mx-camps{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.mx-camp{display:flex;flex-direction:column;border:0;padding:0;background:#fff;border-radius:22px;overflow:hidden;cursor:pointer;font:inherit;color:inherit;text-align:left}
+.mx-camp>span,.mx-camp span span{display:block}
+.mx .mx-faixa{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--c);color:var(--f);padding:16px;min-height:92px}
+.mx-faixa b{display:block;font-size:17px;line-height:1.2;overflow-wrap:break-word}.mx-faixa small{display:block;font-size:12px;opacity:.85}
+.mx-faixa em{font-style:normal;font-weight:700;font-size:28px;flex:none}
+.mx-corpo{padding:14px 16px 16px}
+.mx .mx-barra{display:flex;height:12px;border-radius:99px;overflow:hidden;background:#f1e7ea}.mx-barra i{height:100%}
+.mx .mx-nums{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.mx-nums>span{flex:1 1 62px;background:color-mix(in srgb,var(--c) 14%,#fff);border-radius:12px;padding:6px 8px}.mx-nums strong{display:block;font-size:19px;color:var(--vinho)}.mx-nums small{display:block;font-size:11px}
+.mx-views{font-size:13px}
+.mx-duas{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start}
+.mx-box{background:#fff;border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:10px;overflow-wrap:anywhere}
+.mx-p{display:flex;align-items:center;gap:10px}.mx-p>i{flex:none;width:34px;height:34px;border-radius:50%;background:var(--rosa);display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700}.mx-p b{display:block;font-size:13px}.mx-p small{display:block;font-size:11px;opacity:.75}
+.mx-linha{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;border-top:1px solid #f1e7ea;padding-top:9px;align-items:center}.mx-linha>small{grid-column:1;padding-left:44px;font-size:11px;opacity:.75}.mx-linha time{grid-column:2;grid-row:1;font-size:12px}
+.mx-atn{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;border-top:1px solid #f1e7ea;padding-top:9px}.mx-atn strong{font-size:22px;color:var(--laranja)}.mx-atn button,.mx-btn{border:1px solid var(--vinho);background:none;color:inherit;border-radius:99px;padding:6px 14px;font:inherit;font-size:12px;cursor:pointer}.mx-btn{align-self:center}
+.mx-rank{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center}.mx-rank>small{display:none}.mx-rank u{grid-column:1/-1;display:block;height:6px;border-radius:99px;background:#f1e7ea}.mx-rank s,.mx-funil s{display:block;height:100%;border-radius:99px;background:var(--laranja)}
+.mx-funil{display:grid;grid-template-columns:84px minmax(0,1fr) 36px;gap:10px;align-items:center;font-size:13px}.mx-funil u{display:block;height:12px;border-radius:99px;background:#f1e7ea}
+.mx-meses{display:flex;align-items:flex-end;gap:10px;padding-top:10px}.mx-meses>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}.mx-meses i{width:100%;border-radius:10px 10px 4px 4px}
+.mx-abas,.mx-chips{display:flex;flex-wrap:wrap;gap:6px}
+.mx-abas button,.mx-chips button{border:1px solid #ecdde2;background:#fff;border-radius:99px;padding:8px 14px;font:inherit;font-size:13px;color:inherit;cursor:pointer}
+.mx-abas button[aria-pressed=true],.mx-chips button[aria-pressed=true]{background:var(--vinho);border-color:var(--vinho);color:var(--creme)}
+.mx-abas em{font-style:normal;font-size:11px;background:var(--creme);color:var(--vinho);border-radius:99px;padding:1px 7px;margin-left:6px}
+.mx-tab{padding:6px 14px}.mx-tab table{width:100%;border-collapse:collapse;font-size:12.5px}.mx-tab th{text-align:left;font-size:11px;opacity:.65;padding:10px 6px}.mx-tab td{padding:10px 6px;border-top:1px solid #f1e7ea;vertical-align:middle;overflow-wrap:anywhere}.mx-tab td:first-child{width:26%}
+.mx-pill{display:inline-block;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:600;background:#f4ecee}
+.mx-pill.s-publicou{background:var(--vinho);color:var(--creme)}.mx-pill.s-falta{background:var(--rosa)}.mx-pill.s-parcial{background:var(--creme)}.mx-pill.s-envio{background:color-mix(in srgb,var(--roxo) 20%,#fff)}.mx-pill.s-desistencia{background:#e6dee0}
+@media (max-width:1100px){
+.mx-tab table,.mx-tab tbody,.mx-tab tr,.mx-tab td{display:block;width:auto}.mx-tab thead{display:none}
+.mx-tab tr{padding:10px 0;border-top:1px solid #f1e7ea}.mx-tab td{border:0;padding:3px 0}.mx-tab td:first-child{width:auto}
+.mx-tab td:not(:first-child)::before{content:attr(data-l) ': ';opacity:.6;font-size:11px}.mx-tab td:empty{display:none}
+}
+@media (max-width:760px){
+.mx{grid-template-columns:minmax(0,1fr);gap:14px}
+.mx-menu{position:static;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;max-height:none;padding:8px;border-radius:18px}
+.mx-menu button{width:auto;flex:none;white-space:nowrap}.mx-marca,.mx-menu h4{display:none}
+.mx-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.mx-k strong{font-size:22px}.mx-duas{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:760px){.seg2{border-radius:24px}main{padding-bottom:110px}}
 </style>
 </head>
 <body>
@@ -1353,7 +1408,7 @@ document.addEventListener('change',async e=>{if(e.target.id!=='imp')return;const
 let INFL=null,inflCarga=null,inflAba='geral',inflQ='',inflCamp='',inflSit='';
 async function carregaInfl(){if(!ligado())return;if(inflCarga)return inflCarga;
   inflCarga=(async()=>{const r=await notasApi({acao:'infl'});if(r.ok){INFL=r.marcas;for(const x of INFL)if(!CLIENTS.some(c=>c.toLowerCase()===x.marca.toLowerCase()))CLIENTS.push(limpo(x.marca))}inflCarga=null;render()})();return inflCarga}
-const inNum=v=>Number(v||0).toLocaleString('pt-BR');
+const inNum=v=>v&&isNaN(v)?String(v):Number(v||0).toLocaleString('pt-BR');
 const inDt=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'sem data';
 const inLn=u=>/^https?:\/\//i.test(u||'')?`<a href="${esc(u)}" target="_blank" rel="noopener">abrir</a>`:'';
 const inKpis=l=>`<div class="ag-kpis">${l.map(([v,t])=>`<section class="tile"><strong>${v}</strong><p class="mute">${esc(t)}</p></section>`).join('')}</div>`;
@@ -1361,24 +1416,9 @@ const inItem=(t,sub,dir='',av)=>`<div class="item"><div class="av">${esc((av||t|
 const inLista=(l,vazio='Nada por aqui.')=>`<div class="list">${l.join('')||`<p class="mute">${vazio}</p>`}</div>`;
 const inJunta=(...p)=>p.filter(Boolean).join(' · ');
 const inflDados=()=>INFL&&(INFL.find(x=>x.marca.toLowerCase()===CLIENTS[ui.c]?.toLowerCase())||INFL[0]);
-const inflAbas=team=>[['geral','Visão geral'],['pessoas','Influenciadoras'],['posts','Postagens'],['res','Resultados'],['brief','Briefings'],['desafio','Desafio'],...(team?[['perfis','Perfis e orçamentos'],['trafego','Tráfego'],['como','Como ler']]:[])];
 const inBusca=(campanhas)=>`<div class="row ag-bar"><input id="in-q" type="search" placeholder="Buscar nome ou @" aria-label="Buscar" value="${esc(inflQ)}">${campanhas?`<select id="in-c" aria-label="Campanha"><option value="">Todas as campanhas</option>${agOpcoes(campanhas.map(c=>[c.id,c.nome]),inflCamp)}</select>`:''}</div>`;
 const inCasa=(...campos)=>!inflQ||campos.join(' ').toLowerCase().includes(inflQ.toLowerCase());
 function inflCorpo(x,team){const m=x.m,d=x.d,g=m.resultados.geral,camps=m.campanhas;
-  if(inflAba==='geral')return inKpis([[inNum(g.enviadas),'enviadas'],[inNum(g.publicaram),`publicaram · ${g.percentual_publicaram}%`],[inNum(g.falta_publicar),'falta publicar'],[inNum(g.views_medidas),'views medidas'],[inNum(g.visualizacoes_totais),'visualizações totais (com stories estimados)'],[inNum(g.alcance_estimado),'alcance estimado']])
-    +`<h2>Campanhas</h2><div class="ag-dias">${camps.map(c=>{const z=c.numeros;return `<section class="tile ag-pessoa" data-in="camp" data-v="${esc(c.id)}" tabindex="0" role="button"><div class="ag-tt">${agAnel((z.percentual_publicaram||0)/100)}<div><h3>${esc(c.nome)}</h3><p class="mute">${c.tipo==='contratada'?'Contratada':'Permuta'}, ${esc(c.status)}</p></div></div><p class="mute">${inNum(z.enviadas)} enviadas · ${inNum(z.publicaram)} publicaram · ${inNum(z.views_medidas)} views</p></section>`}).join('')}</div>`
-    +`<h2>Últimas postagens</h2>`+inLista([...m.postagens].sort((a,b)=>String(b.data_da_postagem).localeCompare(String(a.data_da_postagem))).slice(0,8).map(p=>inItem(p.influenciadora,inJunta(esc(p.campanha),inDt(p.data_da_postagem),inNum(p.views_medidas)+' views'))));
-  if(inflAba==='pessoas'){const sits=[...new Set(m.participacoes.map(p=>p.calculado.situacao))];
-    const l=m.participacoes.filter(p=>(!inflCamp||p.campanha_id===inflCamp)&&(!inflSit||p.calculado.situacao===inflSit)&&inCasa(p.nome,p.instagram)).sort((a,b)=>String(a.nome).localeCompare(String(b.nome)));
-    return inBusca(camps)+`<div class="row ag-bar"><select id="in-s" aria-label="Situação"><option value="">Todas as situações</option>${agOpcoes(sits,inflSit)}</select><span class="mute">${l.length} participações</span></div>`
-    +inLista(l.map(p=>{const z=p.calculado,e=p.envio||{};return inItem(p.nome,inJunta('@'+esc(p.instagram||''),inNum(p.seguidores)+' seguidores',esc(p.campanha),esc(p.produto||''),`${z.feeds_total} feed · ${z.telas_de_stories} stories`,inNum(z.views_medidas)+' views',team&&e.whatsapp?'WhatsApp '+esc(e.whatsapp):'',team&&e.rastreio?'rastreio '+esc(e.rastreio):'',team&&e.dados_de_envio?esc(e.dados_de_envio):'',team&&z.valoracao_usada_reais?'valoração R$ '+inNum(z.valoracao_usada_reais):'',p.observacao?esc(p.observacao):''),`<span class="pill ${z.situacao==='Publicou'?'Aprovado':'Pendente'}">${esc(z.situacao)}</span>`)}))}
-  if(inflAba==='posts'){const l=m.postagens.filter(p=>(!inflCamp||p.campanha_id===inflCamp)&&inCasa(p.influenciadora,p.instagram)).sort((a,b)=>String(b.data_da_postagem).localeCompare(String(a.data_da_postagem)));
-    return inBusca(camps)+`<p class="mute">${l.length} postagens</p>`+inLista(l.map(p=>inItem(p.influenciadora,inJunta(esc(p.campanha),inDt(p.data_da_postagem),`${p.feeds_instagram} feed IG · ${p.feeds_tiktok} TikTok · ${p.telas_de_stories} stories`,inNum(p.views_medidas)+' views',...[].concat(p.links_instagram||[],p.links_tiktok||[]).map(inLn)))))}
-  if(inflAba==='res'){const meses=Object.entries(m.resultados.influenciadoras_por_mes_da_primeira_postagem),max=Math.max(1,...meses.map(a=>a[1]));
-    return inKpis([[inNum(g.feeds_total),'feeds'],[inNum(g.telas_de_stories),'telas de stories'],[inNum(g.receberam),'receberam'],[inNum(g.desistencias),'desistências']])
-    +`<h2>Influenciadoras por mês</h2><section class="tile">${meses.map(([k,v])=>`<div class="ag-barra"><span>${k.split('-').reverse().join('/')}</span><i><b style="width:${v/max*100}%"></b></i><span>${v}</span></div>`).join('')}</section><h2>Mais vistas no feed</h2>`
-    +inLista(m.resultados.mais_vistas_no_feed.slice(0,20).map(p=>inItem(p.posicao+'º '+p.nome,inJunta('@'+esc(p.instagram||''),esc(p.campanha)),`<b>${inNum(p.views_medidas)}</b>`,p.nome)))}
-  if(inflAba==='brief')return `<p class="mute">Os PDFs e as capas não vieram no arquivo. Envie-os em Materiais &gt; Briefings.</p>`+inLista(m.briefings.map(b=>inItem(b.titulo,inJunta(esc(b.influenciadora||''),esc(b.periodo||''),esc(b.resumo||''),inLn(b.link)))));
   if(inflAba==='desafio')return inKpis([[d.semana_atual,'semana atual'],[d.desafios.length,'desafios'],[d.postagens.length,'conteúdos enviados'],[d.ranking_no_pareo.length,'no páreo']])
     +`<h2>Ranking</h2>`+inLista(d.ranking_no_pareo.map(p=>inItem(p.posicao+'º '+p.nome,inJunta(p.desafios_cumpridos+' desafios',inNum(p.views)+' views'),`<b>${inNum(p.pontos)} pts</b>`,p.nome)))
     +`<h2>Premiação</h2>`+inLista(Object.entries(d.premiacao).map(([k,v])=>inItem(k+'º lugar',esc(v))))
@@ -1388,23 +1428,139 @@ function inflCorpo(x,team){const m=x.m,d=x.d,g=m.resultados.geral,camps=m.campan
     +(team?`<h2>Participantes</h2>`+inLista(d.participantes.map(p=>inItem(p.nome,inJunta('@'+esc(p.instagram||''),p.whatsapp?'WhatsApp '+esc(p.whatsapp):'',p.email?esc(p.email):'',p.calculado?`${p.calculado.pontos} pts · ${esc(p.calculado.situacao)}`:''))))
       +`<h2>Mensagens do grupo</h2>`+inLista(d.mensagens.map(p=>inItem(inDt(p.data)+' · '+p.tipo,`<details><summary>${esc(p.status)}</summary><p style="white-space:pre-wrap">${esc(p.texto)}</p></details>`,'',p.tipo)))
       +`<h2>Checklist</h2>`+inLista(d.checklist.filter(c=>c.semana===d.semana_atual).map(c=>inItem(c.tarefa,c.feita?'feita':'a fazer','',c.feita?'✓':'○'))):'');
-  if(inflAba==='perfis'){const sel=(t,l)=>{const f=l.filter(p=>inCasa(p.nome,p.arroba||p.instagram));return f.length?`<h2>${esc(t)} · ${f.length}</h2>`+inLista(f.slice(0,60).map(p=>inItem(p.nome||p.arroba||p.instagram,inJunta('@'+esc(p.arroba||p.instagram||''),p.seguidores?inNum(p.seguidores)+' seguidores':'',esc(p.nicho||''),esc(p.cabelo||''),p.valor_reais?'R$ '+inNum(p.valor_reais):'',esc(p.status||''),esc(p.observacao||p.retorno_marcia||'')))))+(f.length>60?'<p class="mute">Mostrando 60. Busque para ver os outros.</p>':''):''};
-    const nome=id=>camps.find(c=>c.id===id)?.nome||id;
-    return inBusca()+Object.entries(m.banco_de_perfis).map(([k,l])=>sel('Banco de perfis: '+k,l)).join('')+Object.entries(m.mapeamento_por_campanha).map(([k,l])=>sel('Mapeamento: '+nome(k),l)).join('')+Object.entries(m.orcamentos).map(([k,l])=>sel('Orçamentos: '+nome(k),l)).join('')
-      +Object.entries(m.squads).map(([k,s])=>sel('Squads: '+nome(k),(s.nomes||[]).map(p=>({nome:p.n||p.nome,arroba:p.h||p.instagram,seguidores:p.s||p.seguidores,valor_reais:p.v||p.valor_reais,status:p.g||p.squad,observacao:p.o||p.observacao})))).join('')}
-  if(inflAba==='trafego')return inLista(m.trafego.map(t=>inItem(t.influenciadora,inJunta('incluído '+inDt(t.data_de_inclusao),t.impulsionado_em?'impulsionado '+inDt(t.impulsionado_em):'pendente',inLn(t.link)))));
   return inLista(Object.entries(x.m.como||{}).filter(a=>typeof a[1]==='string').map(([k,v])=>inItem(k,esc(v))))}
-PAGES.influencia=()=>{const team=ui.role==='equipe';
-  if(!ligado())return '<div class="head"><h1>Marketing de influência</h1></div><p class="mute">Disponível no site com login.</p>';
-  if(!INFL){carregaInfl();return '<div class="head"><h1>Marketing de influência</h1></div><p class="mute">Carregando…</p>'}
-  const x=inflDados();
-  if(!x)return `<div class="head"><h1>Marketing de influência</h1></div><p class="mute">Nada importado ainda.${team?' Um master importa o arquivo em Perfil &gt; Importar dados.':''}</p>`;
-  if(!inflAbas(team).some(a=>a[0]===inflAba))inflAba='geral';
-  return `<div class="head"><h1>${esc(x.marca)}</h1><p class="mute">Marketing de influência</p></div><div class="seg2 in-abas">${inflAbas(team).map(([k,n])=>`<button data-in="aba" data-v="${k}" aria-pressed="${k===inflAba}">${n}</button>`).join('')}</div>${inflCorpo(x,team)}`};
 NAV.equipe.push(['influencia','Influência']);NAV.cliente.push(['influencia','Influência']);
 ICONS.influencia='M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z';
-document.addEventListener('click',e=>{const b=e.target.closest('[data-in]');if(!b)return;if(b.dataset.in==='aba'){inflAba=b.dataset.v;inflQ='';inflCamp='';inflSit=''}else{inflAba='pessoas';inflCamp=b.dataset.v}render()});
 document.addEventListener('change',e=>{if(e.target.id==='in-c'){inflCamp=e.target.value;render()}if(e.target.id==='in-s'){inflSit=e.target.value;render()}if(e.target.id==='in-q'){inflQ=e.target.value;render()}});
+
+/* area de influencia no desenho da plataforma original: menu lateral, inicio, campanhas e tabelas */
+let mxTab='resumo',mxChip='',mxEnvio='',mxOrdem='nome',mxMax=60;
+const mxCores=['#45000f','#ff5a36','#6b2a8f','#ffb9e0','#fff4bf'],mxBarras=['#45000f','#ff5a36','#6b2a8f','#ffb9e0'];
+const mxTinta=c=>c==='#ffb9e0'||c==='#fff4bf'?'#45000f':c==='#45000f'?'#fff4bf':'#fff';
+const mxCor=(m,id)=>mxCores[Math.max(0,m.campanhas.findIndex(c=>c.id===id))%mxCores.length];
+const mxMi=v=>v>=1e6?(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:2})+' mi':v>=1e5?(v/1e3).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':inNum(v);
+const mxTipo=c=>`${c.tipo==='contratada'?'Contratada':'Permuta'}, ${c.status}`;
+const mxNome=c=>String(c.nome).replace(/\s*\((contratadas)\)/i,'');
+const mxIni=n=>String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0]).join('').toUpperCase();
+const mxArroba=v=>String(v||'').replace(/^@/,'');
+const mxPessoa=(nome,arroba,seg)=>`<div class="mx-p"><i>${esc(mxIni(nome||arroba))}</i><div><b>${esc(nome||arroba||'')}</b><small>${inJunta(arroba?`<a href="https://instagram.com/${encodeURIComponent(mxArroba(arroba))}" target="_blank" rel="noopener">@${esc(mxArroba(arroba))}</a>`:'',seg?esc(inNum(seg))+' seguidores':'')}</small></div></div>`;
+const mxSit=s=>`<span class="mx-pill s-${esc(String(s||'').split(' ')[0].normalize('NFD').replace(/[^a-z]/gi,'').toLowerCase())}">${esc(s||'')}</span>`;
+function mxTabela(cols,linhas,vazio='Nada por aqui.'){
+  if(!linhas.length)return `<section class="mx-box"><p class="mute">${vazio}</p></section>`;
+  return `<div class="mx-box mx-tab"><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${linhas.slice(0,mxMax).map(l=>`<tr>${l.map((v,i)=>`<td data-l="${cols[i]}">${v??''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+    +(linhas.length>mxMax?`<button class="mx-btn" data-mx="mais">Mostrar mais (${linhas.length-mxMax})</button>`:'');
+}
+const mxKpis=l=>`<div class="mx-kpis">${l.map(([t,v,s,c])=>`<section class="mx-k ${c||''}"><span>${t}</span><strong>${v}</strong><small>${s||''}</small></section>`).join('')}</div>`;
+const mxTitulo=(t,s)=>`<div class="mx-h"><h1>${esc(t)}</h1><p class="mute">${esc(s)}</p></div>`;
+const mxChips=(lista,atual)=>`<div class="mx-chips">${lista.map(([v,n,q])=>`<button data-mx="chip" data-v="${esc(v)}" aria-pressed="${v===atual}">${esc(n)}${q===undefined?'':` (${q})`}</button>`).join('')}</div>`;
+const mxContagem=(l,f)=>l.reduce((o,x)=>{const k=f(x)||'Sem registro';o[k]=(o[k]||0)+1;return o},{});
+const mxPosts=m=>m.postagens.reduce((o,p)=>((o[p.participacao_id]=o[p.participacao_id]||[]).push(p),o),{});
+const mxConteudo=p=>{const z=p.calculado||p,f=[[z.telas_de_stories,'stories'],[z.feeds_instagram,'feed no Instagram'],[z.feeds_tiktok,'no TikTok']].filter(a=>a[0]);return f.map(a=>a[0]+' '+a[1]).join(', ')};
+const mxLinks=p=>[].concat(p.links_instagram||[],p.links_tiktok||[]).map(inLn).filter(Boolean).join(' ');
+const mxMaisVistas=(lista)=>{const max=Math.max(1,...lista.map(p=>p.v));return lista.map(p=>`<div class="mx-rank">${mxPessoa(p.nome)}<b>${inNum(p.v)}</b><small>${esc(p.camp||'')}</small><u><s style="width:${p.v/max*100}%"></s></u></div>`).join('')||'<p class="mute">Sem views lançadas.</p>'};
+
+function mxCartao(m,c){const z=c.numeros,cor=mxCor(m,c.id),pct=z.percentual_publicaram||0,aEnviar=(z.total_participacoes||0)-(z.enviadas||0);
+  const n=[z.mapeadas?[z.mapeadas,'mapeadas']:aEnviar>0&&!z.enviadas?[aEnviar,'a enviar']:null,[z.enviadas,'enviadas'],[z.publicaram,'publicaram'],z.parciais?[z.parciais,'parcial']:null].filter(Boolean);
+  const base=Math.max(1,z.enviadas||0),parte=v=>(v||0)/base*100;
+  return `<button class="mx-camp" data-mx="camp" data-v="${esc(c.id)}" style="--c:${cor};--f:${mxTinta(cor)}">
+    <span class="mx-faixa"><span><b>${esc(mxNome(c))}</b><small>${esc(mxTipo(c))}</small></span><em>${pct}%</em></span>
+    <span class="mx-corpo"><span class="mx-barra" title="publicaram, parcial, falta publicar, desistências"><i style="width:${parte(z.publicaram)}%;background:#45000f"></i><i style="width:${parte(z.parciais)}%;background:#ff5a36"></i><i style="width:${parte(z.falta_publicar)}%;background:#ffb9e0"></i><i style="width:${parte(z.desistencias)}%;background:#b9a9ad"></i></span>
+    <span class="mx-nums">${n.map(a=>`<span><strong>${inNum(a[0])}</strong><small>${a[1]}</small></span>`).join('')}</span>
+    <span class="mx-views">${z.views_medidas?`<b>${mxMi(z.views_medidas)}</b> views medidas`:'Sem views ainda'}</span></span></button>`}
+
+function mxInicio(x,team){const m=x.m,g=m.resultados.geral,posts=mxPosts(m),ps=m.participacoes;
+  const envio=v=>ps.filter(p=>p.calculado.status_do_envio_exibido===v).length;
+  const atencao=[[envio('A enviar'),'com envio a confirmar','Envio a confirmar'],[envio('Não recebeu'),'não receberam o kit',''],[envio('Nova tentativa de entrega'),'com nova tentativa de entrega',''],
+    [ps.filter(p=>(posts[p.id]||[]).some(q=>q.feeds_instagram+q.feeds_tiktok>0&&!q.views_medidas)).length,'com views a lançar',''],[ps.filter(p=>(posts[p.id]||[]).some(q=>!q.data_da_postagem)).length,'com postagem sem data','']].filter(a=>a[0]);
+  const ult=[...m.postagens].filter(p=>p.data_da_postagem).sort((a,b)=>b.data_da_postagem.localeCompare(a.data_da_postagem)).slice(0,7);
+  return mxTitulo('Início',`Visão geral das campanhas da ${x.marca}.`)
+    +mxKpis([['Enviadas',inNum(g.enviadas),'produto enviado','forte'],['Publicaram',inNum(g.publicaram),`${g.percentual_publicaram}% das enviadas`,'k-rosa'],['Parcial',inNum(g.parciais),'só stories, falta o feed','k-creme'],['Falta publicar',inNum(g.falta_publicar),'em campanhas abertas','k-laranja'],['Desistências',inNum(g.desistencias),'em campanhas encerradas',''],['Views medidas',mxMi(g.views_medidas),'feed no Instagram e TikTok','k-roxo']])
+    +`<h2>Campanhas</h2><p class="mx-leg"><span style="--c:#45000f">publicou</span><span style="--c:#ff5a36">parcial</span><span style="--c:#ffb9e0">falta publicar</span><span style="--c:#b9a9ad">desistiu</span></p><div class="mx-camps">${m.campanhas.map(c=>mxCartao(m,c)).join('')}</div>
+    <div class="mx-duas"><section class="mx-box"><h2>Últimas postagens</h2>${ult.map(p=>`<div class="mx-linha">${mxPessoa(p.influenciadora)}<small>${esc(p.campanha)}${mxConteudo(p)?', '+mxConteudo(p):''}</small><time>${inDt(p.data_da_postagem)}</time></div>`).join('')}</section>
+    ${team?`<section class="mx-box"><h2>Precisa de atenção</h2>${atencao.map(a=>`<div class="mx-atn"><strong>${a[0]}</strong><span>${a[1]}</span><button data-mx="ir" data-v="pessoas" data-s="${a[2]}">Ver</button></div>`).join('')||'<p class="mute">Tudo em dia.</p>'}</section>`
+      :`<section class="mx-box"><h2>Mais vistas no feed</h2>${mxMaisVistas(m.resultados.mais_vistas_no_feed.slice(0,7).map(p=>({nome:p.nome,v:p.views_medidas,camp:p.campanha})))}</section>`}</div>`;
+}
+
+const mxJaParticipou=(m,arroba)=>{const a=mxArroba(arroba).toLowerCase();return a?[...new Set(m.participacoes.filter(p=>mxArroba(p.instagram).toLowerCase()===a).map(p=>p.campanha))].join(', '):''};
+function mxPerfis(m,lista){const st=mxContagem(lista,p=>p.status),l=lista.filter(p=>(!mxChip||(p.status||'Sem registro')===mxChip)&&inCasa(p.nome,p.arroba));
+  return mxChips([['','Todos',lista.length],...Object.entries(st).map(([k,q])=>[k,k,q])],mxChip)+inBusca()
+    +mxTabela(['Perfil','Engajamento','Status','Observação','Já participou de'],l.map(p=>[mxPessoa(p.nome,p.arroba,p.seguidores),p.engajamento?(typeof p.engajamento==='number'?(p.engajamento<1?p.engajamento*100:p.engajamento).toLocaleString('pt-BR',{maximumFractionDigits:2})+'%':esc(p.engajamento)):'',p.status?`<span class="mx-pill">${esc(p.status)}</span>`:'',esc(p.observacao||''),esc(mxJaParticipou(m,p.arroba))]))}
+function mxOrcamento(lista){const st=mxContagem(lista,p=>p.status),l=lista.filter(p=>(!mxChip||(p.status||'Sem registro')===mxChip)&&inCasa(p.nome,p.instagram));
+  const soma=l.reduce((s,p)=>s+(Number(p.valor_reais)||0),0);
+  return mxKpis([['Perfis',inNum(l.length),'nesta lista','forte'],['Com valor',inNum(l.filter(p=>p.valor_reais).length),'orçamentos recebidos','k-rosa'],['Soma dos valores','R$ '+inNum(soma),'da lista filtrada','k-creme']])
+    +mxChips([['','Todos',lista.length],...Object.entries(st).map(([k,q])=>[k,k,q])],mxChip)+inBusca()
+    +mxTabela(['Perfil','Nicho','Cabelo','Valor','Status','Retorno da Márcia'],l.map(p=>[mxPessoa(p.nome,p.instagram,p.seguidores),esc(p.nicho||''),esc(p.cabelo||''),p.valor_reais?'<b>R$ '+esc(inNum(p.valor_reais))+'</b>':'',p.status?`<span class="mx-pill">${esc(p.status)}</span>`:'',esc(p.retorno_marcia||'')]))}
+const mxEnvioStatus=p=>p.calculado.status_do_envio_exibido||'Sem registro';
+const mxBriefs=(l)=>`<div class="mx-camps">${l.map(b=>`<section class="mx-box"><b>${esc(b.titulo)}</b><p class="mute">${inJunta(esc(b.influenciadora||''),esc(b.periodo||''))}</p><p>${esc(b.resumo||'')}</p>${inLn(b.link)}</section>`).join('')||'<section class="mx-box"><p class="mute">Nenhum briefing.</p></section>'}</div>`;
+const mxDaCampanha=(b,c)=>[].concat(b.campanhas||[]).some(v=>v===c.id||v===c.nome||v?.id===c.id);
+
+function mxCampanha(x,c,team){const m=x.m,z=c.numeros,posts=mxPosts(m),ps=m.participacoes.filter(p=>p.campanha_id===c.id),env=ps.filter(p=>p.calculado.situacao!=='Envio a confirmar');
+  const chave=o=>Object.keys(o||{}).find(k=>c.id===k||c.id.startsWith(k));
+  const orc=chave(m.orcamentos),map=chave(m.mapeamento_por_campanha),lista=orc?m.orcamentos[orc]:map?m.mapeamento_por_campanha[map]:[];
+  const ativas=ps.filter(p=>['Publicou','Parcial'].includes(p.calculado.situacao)),cposts=m.postagens.filter(p=>p.campanha_id===c.id),brs=m.briefings.filter(b=>mxDaCampanha(b,c));
+  const abas=[['resumo','Resumo'],...(team&&lista.length?[['mapa',orc?'Perfis e orçamentos':'Mapeamento',lista.length]]:[]),...(team?[['envios','Envios',ps.length]]:[]),['ativas','Influenciadoras ativas',ativas.length],['posts','Postagens',cposts.length],['brief','Briefings',brs.length]];
+  if(!abas.some(a=>a[0]===mxTab))mxTab='resumo';
+  let corpo='';
+  if(mxTab==='resumo'){const fun=[...(z.mapeadas?[['Mapeadas',z.mapeadas]]:[]),['Enviadas',z.enviadas],['Receberam',z.receberam],['Publicaram',z.publicaram]],max=Math.max(1,...fun.map(a=>a[1]));
+    const vistas=cposts.filter(p=>p.views_medidas).reduce((o,p)=>(o[p.influenciadora]=(o[p.influenciadora]||0)+p.views_medidas,o),{});
+    corpo=mxKpis([...(z.mapeadas?[['Mapeadas',inNum(z.mapeadas),'na prospecção','']]:[]),['Enviadas',inNum(z.enviadas),'produto enviado','forte'],['Receberam',inNum(z.receberam),'entrega confirmada ou post feito','k-rosa'],['Publicaram',inNum(z.publicaram),`${z.percentual_publicaram||0}% das enviadas`,'k-creme'],c.status==='aberta'?['Falta publicar',inNum(z.falta_publicar),'campanha aberta','k-laranja']:['Desistências',inNum(z.desistencias),'campanha encerrada','k-laranja'],['Views medidas',mxMi(z.views_medidas),'feed no Instagram e TikTok','k-roxo']])
+      +`<div class="mx-duas"><section class="mx-box"><h2>Funil da campanha</h2>${fun.map((a,i)=>`<div class="mx-funil"><span>${a[0]}</span><u><s style="width:${a[1]/max*100}%;background:${mxBarras[i%4]}"></s></u><b>${inNum(a[1])}</b></div>`).join('')}<h2>Entregas</h2><p>${inNum(z.feeds_total)} feeds (${inNum(z.feeds_instagram)} no Instagram e ${inNum(z.feeds_tiktok)} no TikTok) e ${inNum(z.telas_de_stories)} telas de stories.</p></section>
+      <section class="mx-box"><h2>Mais vistas no feed</h2>${mxMaisVistas(Object.entries(vistas).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([nome,v])=>({nome,v,camp:c.nome})))}</section></div>`}
+  else if(mxTab==='mapa')corpo=orc?mxOrcamento(lista):mxPerfis(m,lista);
+  else if(mxTab==='envios'){const st=mxContagem(ps,mxEnvioStatus),l=ps.filter(p=>(!mxChip||mxEnvioStatus(p)===mxChip)&&inCasa(p.nome,p.instagram));
+    corpo=mxChips([['','Todos',ps.length],...Object.entries(st).map(([k,q])=>[k,k,q])],mxChip)+inBusca()+mxTabela(['Influenciadora','Produto','Status do envio','Rastreio','WhatsApp','Dados de envio','Publicou'],l.map(p=>{const e=p.envio||{};return[mxPessoa(p.nome,p.instagram,p.seguidores),esc(p.produto||''),`<span class="mx-pill">${esc(mxEnvioStatus(p))}</span>`,esc(e.rastreio||''),esc(e.whatsapp||''),esc(e.dados_de_envio||''),mxSit(p.calculado.situacao)]}))}
+  else if(mxTab==='ativas')corpo=inBusca()+mxTabela(['Influenciadora','Situação','Produto','Data da postagem','Conteúdos','Views medidas'],ativas.filter(p=>inCasa(p.nome,p.instagram)).map(p=>[mxPessoa(p.nome,p.instagram,p.seguidores),mxSit(p.calculado.situacao),esc(p.produto||''),(posts[p.id]||[]).map(q=>q.data_da_postagem).filter(Boolean).sort().map(inDt).join(', '),mxConteudo(p),inNum(p.calculado.views_medidas)]));
+  else if(mxTab==='posts')corpo=inBusca()+mxTabelaPosts(cposts);
+  else corpo=mxBriefs(brs);
+  return `<div class="mx-h mx-hc" style="--c:${mxCor(m,c.id)};--f:${mxTinta(mxCor(m,c.id))}"><h1>${esc(c.nome)}</h1><p>${c.tipo==='contratada'?'Contratada':'Permuta'}, campanha ${esc(c.status)}</p></div>
+    <div class="mx-abas">${abas.map(([k,n,q])=>`<button data-mx="tab" data-v="${k}" aria-pressed="${k===mxTab}">${n}${q===undefined?'':`<em>${q}</em>`}</button>`).join('')}</div>${corpo}`;
+}
+const mxTabelaPosts=l=>mxTabela(['Influenciadora','Campanha','Data','Conteúdos','Views medidas','Links'],l.filter(p=>inCasa(p.influenciadora,p.instagram)).sort((a,b)=>String(b.data_da_postagem||'').localeCompare(String(a.data_da_postagem||''))).map(p=>[mxPessoa(p.influenciadora,p.instagram),esc(p.campanha),inDt(p.data_da_postagem),mxConteudo(p),inNum(p.views_medidas),mxLinks(p)]));
+
+function mxCorpo(x,team){const m=x.m,g=m.resultados.geral,camps=m.campanhas,posts=mxPosts(m);
+  if(inflAba.startsWith('c:')){const c=camps.find(c=>c.id===inflAba.slice(2));if(c)return mxCampanha(x,c,team)}
+  if(inflAba==='pessoas'){const sits=[...new Set(m.participacoes.map(p=>p.calculado.situacao))],envios=[...new Set(m.participacoes.map(mxEnvioStatus))];
+    const data=p=>(posts[p.id]||[]).map(q=>q.data_da_postagem).filter(Boolean).sort()[0]||'';
+    const l=m.participacoes.filter(p=>(!inflCamp||p.campanha_id===inflCamp)&&(!inflSit||p.calculado.situacao===inflSit)&&(!mxEnvio||mxEnvioStatus(p)===mxEnvio)&&inCasa(p.nome,p.instagram))
+      .sort((a,b)=>mxOrdem==='views'?b.calculado.views_medidas-a.calculado.views_medidas:mxOrdem==='data'?data(b).localeCompare(data(a)):String(a.nome).localeCompare(String(b.nome)));
+    return mxTitulo('Influenciadoras','Todas as participações. Quem está em duas campanhas aparece duas vezes.')+inBusca(camps)
+      +`<div class="row ag-bar"><select id="in-s" aria-label="Situação"><option value="">Todas as situações</option>${agOpcoes(sits,inflSit)}</select>${team?`<select id="mx-e" aria-label="Envio"><option value="">Todos os envios</option>${agOpcoes(envios,mxEnvio)}</select>`:''}<select id="mx-o" aria-label="Ordenar por">${agOpcoes([['nome','Ordenar por nome'],['views','Ordenar por views'],['data','Ordenar por data']],mxOrdem)}</select><span class="mute">${l.length} participações</span></div>`
+      +mxTabela(['Influenciadora','Campanha','Situação','Produto',...(team?['WhatsApp']:[]),'Data da postagem','Conteúdos','Views medidas'],l.map(p=>[mxPessoa(p.nome,p.instagram,p.seguidores),`${esc(p.campanha)}<br><small class="mute">${p.tipo_da_campanha==='contratada'?'Contratada':'Permuta'}</small>`,mxSit(p.calculado.situacao),esc(p.produto||''),...(team?[esc(p.envio?.whatsapp||'')]:[]),data(p)?inDt(data(p)):'',mxConteudo(p),p.calculado.views_medidas?inNum(p.calculado.views_medidas):'']))}
+  if(inflAba==='posts')return mxTitulo('Postagens','Tudo o que já foi publicado.')+inBusca(camps)+mxTabelaPosts(m.postagens.filter(p=>!inflCamp||p.campanha_id===inflCamp));
+  if(inflAba==='banco'){const b=m.banco_de_perfis,ks=Object.keys(b);if(!ks.includes(mxTab))mxTab=ks[0];
+    return mxTitulo('Banco de perfis','Perfis mapeados que ainda não estão ligados a uma campanha específica.')+`<div class="mx-abas">${ks.map(k=>`<button data-mx="tab" data-v="${esc(k)}" aria-pressed="${k===mxTab}">${k==='geral'?'Mapeamento geral':k[0].toUpperCase()+k.slice(1)}<em>${b[k].length}</em></button>`).join('')}</div>`+mxPerfis(m,b[mxTab]||[])}
+  if(inflAba==='trafego')return mxTitulo('Tráfego','Conteúdos separados para impulsionamento.')+mxTabela(['Influenciadora','Incluído em','Impulsionado em','Link'],m.trafego.map(t=>[mxPessoa(t.influenciadora),inDt(t.data_de_inclusao),t.impulsionado_em?inDt(t.impulsionado_em):'<span class="mx-pill">pendente</span>',inLn(t.link)]),'Nenhum conteúdo separado para tráfego.');
+  if(inflAba==='res'){const meses=Object.entries(m.resultados.influenciadoras_por_mes_da_primeira_postagem).sort(),max=Math.max(1,...meses.map(a=>a[1])),nomes=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+    return mxTitulo('Resultados','Feed soma Instagram e TikTok. Stories são estimativa: 5% dos seguidores por tela.')
+      +mxKpis([['Views medidas',inNum(g.views_medidas),'feed no Instagram e TikTok','forte'],['Stories estimados',inNum(g.stories_estimados),'','k-rosa'],['Alcance estimado',inNum(g.alcance_estimado),'80% das visualizações','k-creme'],['Feed entregue',inNum(g.feeds_total),`${inNum(g.feeds_tiktok)} no TikTok`,'k-laranja'],['Telas de stories',inNum(g.telas_de_stories),'','k-roxo']])
+      +`<div class="mx-duas"><section class="mx-box"><h2>Influenciadoras por mês</h2><p class="mute">Pelo mês da primeira postagem na campanha.</p><div class="mx-meses">${meses.map(([k,v],i)=>`<div><b>${v}</b><i style="height:${v/max*150}px;background:${mxBarras[i%4]}"></i><small>${nomes[Number(k.slice(5,7))-1]||esc(k)}</small></div>`).join('')}</div></section>
+      <section class="mx-box"><h2>Mais vistas no feed</h2>${mxMaisVistas(m.resultados.mais_vistas_no_feed.slice(0,12).map(p=>({nome:p.nome,v:p.views_medidas,camp:p.campanha})))}</section></div>`}
+  if(inflAba==='brief')return mxTitulo('Briefings','Os PDFs e as capas não vieram no arquivo. Envie-os em Materiais > Briefings.')+mxBriefs(m.briefings);
+  if(inflAba==='desafio')return mxTitulo('Desafio Márcia','Gameficação das influenciadoras.')+inflCorpo(x,team);
+  if(inflAba==='como')return mxTitulo('Como ler','Como cada número é calculado.')+inflCorpo(x,team);
+  inflAba='geral';return mxInicio(x,team);
+}
+
+PAGES.influencia=()=>{const team=ui.role==='equipe',topo=t=>`<div class="head"><h1>Marketing de influência</h1></div><p class="mute">${t}</p>`;
+  if(!ligado())return topo('Disponível no site com login.');
+  if(!INFL){carregaInfl();return topo('Carregando…')}
+  const x=inflDados();
+  if(!x)return topo('Nada importado ainda.'+(team?' Um master importa o arquivo em Perfil &gt; Importar dados.':''));
+  if(!team&&['banco','trafego','como'].includes(inflAba))inflAba='geral';
+  const m=x.m,it=(k,n,cor)=>`<button data-mx="ir" data-v="${esc(k)}" aria-current="${k===inflAba}">${cor?`<i style="background:${cor}"></i>`:''}<span>${esc(n)}</span></button>`;
+  return `<div class="mx"><nav class="mx-menu" aria-label="Márcia Cosméticos"><div class="mx-marca"><b>${esc(x.marca)}</b><small>Monitoramento de influência</small></div>
+    ${it('geral','Início')}<h4>Campanhas</h4>${m.campanhas.map(c=>it('c:'+c.id,c.nome,c.status==='aberta'?mxCor(m,c.id):'transparent')).join('')}
+    <h4>Gameficação</h4>${it('desafio','Desafio Márcia')}<h4>Geral</h4>${it('posts','Postagens')}${it('pessoas','Influenciadoras')}${team?it('banco','Banco de perfis')+it('trafego','Tráfego'):''}${it('res','Resultados')}${it('brief','Briefings')}${team?it('como','Como ler'):''}</nav>
+    <div class="mx-main">${mxCorpo(x,team)}</div></div>`};
+
+const mxZera=()=>{inflQ='';inflCamp='';inflSit='';mxEnvio='';mxChip='';mxMax=60};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mx]');if(!b)return;const a=b.dataset.mx,v=b.dataset.v;
+  if(a==='mais')mxMax+=60;
+  else if(a==='chip'){mxChip=v;mxMax=60}
+  else if(a==='tab'){mxTab=v;mxZera()}
+  else{mxZera();mxTab='resumo';inflAba=a==='camp'?'c:'+v:v;if(b.dataset.s)inflSit=b.dataset.s;scrollTo(0,0)}
+  render()});
+document.addEventListener('change',e=>{if(e.target.id==='mx-e'){mxEnvio=e.target.value;render()}if(e.target.id==='mx-o'){mxOrdem=e.target.value;render()}});
 
 const extraRender=render;
 render=function(){extraRender();lembra();
