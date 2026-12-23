@@ -307,6 +307,7 @@ nav button{position:relative}nav button[data-n]::after{content:attr(data-n);posi
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .play{position:absolute;left:50%;top:50%;translate:-50% -50%;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--creme);color:var(--vinho);font-size:22px;text-decoration:none;z-index:1;animation:halo 4s ease-out infinite}
 .abas{position:sticky;top:0;z-index:2;margin:8px 0 14px}#pv[hidden],#nt[hidden]{display:none}.nota-est button{font-size:28px;line-height:1;padding:6px 10px;color:var(--laranja)}.estrelas{color:var(--laranja);letter-spacing:2px}#nt textarea{width:100%}
+#sync{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:60;background:var(--vinho);color:var(--creme);padding:8px 16px;border-radius:99px;font-size:13px;max-width:92vw}#sync[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -1204,8 +1205,86 @@ render=function(){apagarRender();
 document.addEventListener('click',e=>{const a=e.target.closest('[data-ap]');if(a){e.stopPropagation();return apagar(a.dataset.ap,a.dataset.v)}
   const r=e.target.closest('[data-rs]');if(r){const x=db.lixeira.splice(+r.dataset.rs,1)[0];if(x)db[x.lista].push(x.d);save();render()}},true);
 
+/* materiais e arquivos pelo servidor: o que a equipe envia chega ao celular do cliente, e a resposta volta */
+const REAL=id=>/\d{12,}/.test(String(id));
+const itens=()=>[...db.docs,...db.days];
+const assina=d=>JSON.stringify([CLIENTS[d.c],d.tipo,d.title,d.date,d.drive,d.st,d.note,!!d.sent,d.camp,d.f,d.cap,d.imgs,d.file]);
+const chaves=d=>d.tipo==='conteudo'?Array.from({length:d.imgs||0},(_,i)=>d.id+'-'+i):d.file?[String(d.id)]:[];
+db.srv??={};db.sujo??={};db.ver??={};
+let sincando=null,denovo=false;
+const aviso=document.createElement('div');aviso.id='sync';aviso.setAttribute('role','status');aviso.hidden=true;document.body.append(aviso);
+const avisa=(t,some)=>{aviso.textContent=t;aviso.hidden=!t;clearTimeout(aviso.t);if(some)aviso.t=setTimeout(()=>aviso.hidden=true,some)};
+const ligado=()=>API&&!!store('sessionStorage','wec-token');
+async function manda(dados){const r=await notasApi(dados);if(!r.ok)throw new Error(r.erro||'Falha no servidor.');return r}
+const paraB64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]||'');r.onerror=no;r.readAsDataURL(f)});
+
+const putBase=putFile,getBase=getFile;
+putFile=async(id,f)=>{await putBase(id,f);if(API){db.sujo[id]=1;save()}};
+getFile=async id=>{const local=await getBase(id);if(local||!ligado())return local;
+  const r=await notasApi({acao:'arquivo',chave:String(id)});if(!r.ok)return null;
+  const bin=atob(r.dados),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  const f=new File([u],r.nome,{type:r.tipo});await putBase(id,f);return f};
+async function esquece(d){const banco=await idb;for(let i=-1;i<10;i++){const k=i<0?d.id:d.id+'-'+i;delete mem[k];if(banco)try{banco.transaction('f','readwrite').objectStore('f').delete(k)}catch(e){}}}
+
+/* a equipe envia o que mudou; o cliente so envia a resposta (aprovado ou ajuste) */
+async function envia(){
+  if(ehCliente()){for(const d of itens()){const s=db.srv[d.id];if(!s||s===assina(d))continue;
+      if(d.st==='Aprovado'||d.st==='Ajuste')await manda({acao:'status',id:String(d.id),st:d.st,nota:d.note||''});
+      db.srv[d.id]=assina(d);save()}
+    return}
+  for(const d of itens()){if(!REAL(d.id))continue;const sujas=chaves(d).filter(k=>db.sujo[k]);
+    if(!sujas.length&&db.srv[d.id]===assina(d))continue;
+    for(const k of sujas){const f=await getBase(k);if(!f){delete db.sujo[k];continue}
+      if(f.size>15e6)throw new Error('"'+f.name+'" passa de 15 MB. Envie um arquivo menor.');
+      avisa('Enviando '+f.name+'…');await manda({acao:'arquivoEnvia',chave:String(k),marca:CLIENTS[d.c],nome:f.name,tipo:f.type,dados:await paraB64(f)});delete db.sujo[k];save()}
+    const {c,...item}=d;if(sujas.length)item.ver=d.ver=Date.now();db.ver[d.id]=d.ver||0;const s=assina(d);
+    await manda({acao:'material',id:String(d.id),marca:CLIENTS[d.c],item:JSON.stringify(item)});db.srv[d.id]=s;save()}
+  for(const id of Object.keys(db.srv))if(!itens().some(d=>String(d.id)===id)){await manda({acao:'materialApaga',id});delete db.srv[id];save()}}
+
+async function recebe(){
+  const r=await manda({acao:'materiais'}),vindos=new Set();let mudou=false;
+  for(const m of r.itens){let item;try{item=JSON.parse(m.item)}catch(e){continue}
+    let c=CLIENTS.findIndex(n=>n.toLowerCase()===m.marca.toLowerCase());if(c<0)c=CLIENTS.push(limpo(m.marca))-1;
+    item.c=c;const lista=item.tipo==='conteudo'?db.days:db.docs,i=lista.findIndex(d=>String(d.id)===String(item.id)),antes=lista[i];vindos.add(String(item.id));
+    /* mudanca feita aqui e ainda nao enviada vale mais que a copia do servidor */
+    if(antes&&db.srv[antes.id]&&db.srv[antes.id]!==assina(antes))continue;
+    const s=assina(item);if(antes&&assina(antes)===s&&(db.ver[item.id]||0)===(item.ver||0)){db.srv[item.id]=s;continue}
+    if((db.ver[item.id]||0)!==(item.ver||0))await esquece(item);
+    if(antes&&!ehCliente()){if(item.st==='Ajuste'&&antes.st!=='Ajuste')agAjuste(item);if(item.st!=='Ajuste'&&antes.st==='Ajuste')agFecha(item)}
+    if(i<0)lista.push(item);else lista[i]=item;db.ver[item.id]=item.ver||0;db.srv[item.id]=s;mudou=true}
+  for(const id of Object.keys(db.srv))if(!vindos.has(id)){for(const k of['docs','days']){const n=db[k].length;db[k]=db[k].filter(d=>String(d.id)!==id);mudou=mudou||n!==db[k].length}delete db.srv[id]}
+  save();return mudou}
+
+/* primeira vez com servidor: tira os exemplos, mas guarda o que a equipe subiu por cima deles */
+async function prepara(){let n=Date.now();
+  if(!ehCliente())for(const d of itens()){if(REAL(d.id)||!chaves(d).length)continue;
+    const novo=d.tipo==='conteudo'?'d'+(++n):++n,velhas=chaves(d),arqs=[];
+    for(const k of velhas)arqs.push(await getBase(k));
+    if(!arqs.some(Boolean))continue;
+    d.id=novo;const ks=chaves(d);for(let i=0;i<ks.length;i++)if(arqs[i])await putBase(ks[i],arqs[i])}
+  db.docs=db.docs.filter(d=>REAL(d.id));db.days=db.days.filter(d=>REAL(d.id));
+  for(const d of itens())for(const k of chaves(d))db.sujo[k]=1;db.limpo=1;save()}
+
+async function sincroniza(){
+  if(!ligado())return;if(sincando){denovo=true;return sincando}
+  sincando=(async()=>{try{
+      if(!db.limpo)await prepara();
+      let mudou=false;do{denovo=false;await envia();mudou=await recebe()||mudou}while(denovo);
+      avisa(aviso.textContent.startsWith('Enviando')?'Tudo enviado.':'',3000);
+      if(mudou&&!$('#dlg').open&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName))render();
+    }catch(e){avisa('Não sincronizou: '+e.message,8000)}finally{sincando=null}})();
+  return sincando}
+const syncRender=render;
+let agenda=0;
+render=function(){syncRender();if(ligado()){clearTimeout(agenda);agenda=setTimeout(()=>{if(itens().some(d=>ehCliente()?db.srv[d.id]&&db.srv[d.id]!==assina(d):REAL(d.id)&&db.srv[d.id]!==assina(d))||Object.keys(db.sujo).length||Object.keys(db.srv).some(id=>!itens().some(d=>String(d.id)===id)))sincroniza()},400)}};
+const syncEntrar=entrar;
+entrar=function(r){syncEntrar(r);sincroniza()};
+setInterval(()=>{if(!document.hidden)sincroniza()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sincroniza()});
+addEventListener('beforeunload',e=>{if(sincando&&aviso.textContent.startsWith('Enviando'))e.preventDefault()});
+
 const who=API&&!store('sessionStorage','wec-token')?null:store('sessionStorage','wec-in');
-if(who)enter(who);else{showGate();if(!store('localStorage','wec-intro'))showIntro()}
+if(who){enter(who);sincroniza()}else{showGate();if(!store('localStorage','wec-intro'))showIntro()}
 
 </script>
 </body>
