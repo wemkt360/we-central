@@ -378,6 +378,16 @@ body:has(.mx) .app{max-width:1520px}
 .fe-bt{display:flex;gap:8px;margin-top:8px}
 .fe-bt button,.btn-foto{font:inherit;font-size:14px;border:1px solid #ecdde2;background:#fff;color:var(--vinho);border-radius:99px;padding:10px 14px;cursor:pointer}
 .fe-bt button{flex:1}.fe-bt .fe-ok{background:var(--vinho);border-color:var(--vinho);color:var(--creme)}
+/* tabelas legiveis: nada quebra no meio da palavra; se faltar largura, rola para o lado */
+.mx-main{min-width:0}
+.mx-tab{overflow-x:auto}.mx-tab th{white-space:nowrap}.mx-tab td{overflow-wrap:break-word}.mx-tab td:first-child{width:auto}
+.mx-pill{white-space:nowrap}
+.mx-ed[data-c=status]{min-width:150px}.mx-ed[data-c=retorno_marcia]{min-width:150px}
+.mx-ap{border-radius:99px;font-size:12px;font-weight:600;min-width:215px;background:#f4ecee}
+.mx-ap.a-sim{background:var(--vinho);border-color:var(--vinho);color:var(--creme)}
+.mx-ap.a-nao{background:var(--rosa);border-color:var(--rosa);color:var(--vinho)}
+.mx-quando{display:block;font-size:11px;opacity:.65;margin-top:3px;padding-left:6px}
+@media (min-width:761px){.mx-tab td{min-width:70px}.mx-tab td:first-child{min-width:190px}.mx-tab td[data-l="Dados de envio"],.mx-tab td[data-l="Observação"]{min-width:240px}.mx-tab td[data-l="Produto"],.mx-tab td[data-l="Nicho"],.mx-tab td[data-l="Cabelo"]{min-width:130px}}
 </style>
 </head>
 <body>
@@ -1533,25 +1543,29 @@ function mxPerfis(m,lista){const st=mxContagem(lista,p=>p.status),l=lista.filter
   return mxChips([['','Todos',lista.length],...Object.entries(st).map(([k,q])=>[k,k,q])],mxChip)+inBusca()
     +mxTabela(['Perfil','Engajamento','Status','Observação','Já participou de'],l.map(p=>[mxPessoa(p.nome,p.arroba,p.seguidores),p.engajamento?(typeof p.engajamento==='number'?(p.engajamento<1?p.engajamento*100:p.engajamento).toLocaleString('pt-BR',{maximumFractionDigits:2})+'%':esc(p.engajamento)):'',p.status?`<span class="mx-pill">${esc(p.status)}</span>`:'',esc(p.observacao||''),esc(mxJaParticipou(m,p.arroba))]))}
 const mxStatusOrc=['A orçar','Aguardando','Orçada','Reserva','Não tem interesse','Indisponível'];
-const mxSoma=l=>mxKpis([['Perfis',inNum(l.length),'nesta lista','forte'],['Com valor',inNum(l.filter(p=>p.valor_reais).length),'orçamentos recebidos','k-rosa'],['Soma dos valores','R$ '+inNum(l.reduce((s,p)=>s+(Number(p.valor_reais)||0),0)),'da lista filtrada','k-creme']]);
+const mxSoma=l=>mxKpis([['Perfis',inNum(l.length),'nesta lista','forte'],['Com valor',inNum(l.filter(p=>p.valor_reais).length),'orçamentos recebidos','k-rosa'],['Soma dos valores','R$ '+inNum(l.reduce((s,p)=>s+(Number(p.valor_reais)||0),0)),'da lista filtrada','k-creme'],...(l.some(p=>p.aprovacao_para_orcar)?[['Aprovadas',inNum(l.filter(p=>mxAp(p)==='a-sim').length),'para orçar','forte'],['Não aprovadas',inNum(l.filter(p=>mxAp(p)==='a-nao').length),'pela Márcia','k-rosa']]:[])]);
+const mxAprovacoes=['Aguardando aprovação','Aprovada para orçar','Não aprovada'];
+const mxAp=p=>/^n[aã]o aprov/i.test(p.aprovacao_para_orcar||'')?'a-nao':/^aprovad/i.test(p.aprovacao_para_orcar||'')?'a-sim':'';
+const mxCampoAp=p=>`<select class="mx-ed mx-ap ${mxAp(p)}" data-orc="${esc(p.id)}" data-c="aprovacao_para_orcar" aria-label="Aprovação de ${esc(p.nome)}"><option value="">Sem resposta</option>${[...new Set([...mxAprovacoes,...(p.aprovacao_para_orcar?[p.aprovacao_para_orcar]:[])])].map(o=>`<option${o===p.aprovacao_para_orcar?' selected':''}>${esc(o)}</option>`).join('')}</select>${p.data_da_aprovacao?`<small class="mx-quando">em ${inDt(p.data_da_aprovacao).slice(0,5)}</small>`:''}`;
 let mxOrcVista=[];
-function mxOrcamento(lista){const st=mxContagem(lista,p=>p.status),l=lista.filter(p=>(!mxChip||(p.status||'Sem registro')===mxChip)&&inCasa(p.nome,p.instagram));
-  mxOrcVista=l;const opcoes=[...new Set([...mxStatusOrc,...Object.keys(st).filter(k=>k!=='Sem registro')])];
+function mxOrcamento(lista){const st=mxContagem(lista,p=>p.status),l=lista.filter(p=>(!mxChip||(mxChip.startsWith('ap:')?p.aprovacao_para_orcar===mxChip.slice(3):(p.status||'Sem registro')===mxChip))&&inCasa(p.nome,p.instagram));
+  mxOrcVista=l;const ap=mxContagem(lista.filter(p=>p.aprovacao_para_orcar),p=>p.aprovacao_para_orcar);const opcoes=[...new Set([...mxStatusOrc,...Object.keys(st).filter(k=>k!=='Sem registro')])];
   const campo=(p,c,extra,rotulo)=>`<input class="mx-ed" data-orc="${esc(p.id)}" data-c="${c}" aria-label="${rotulo} de ${esc(p.nome)}" ${extra} value="${esc(typeof p[c]==='number'?String(p[c]).replace('.',','):p[c]??'')}">`;
   return `<div id="mx-orc-k">${mxSoma(l)}</div>`
-    +mxChips([['','Todos',lista.length],...Object.entries(st).map(([k,q])=>[k,k,q])],mxChip)+inBusca()
-    +mxTabela(['Perfil','Nicho','Cabelo','Valor (R$)','Status','Retorno da Márcia'],l.map(p=>[mxPessoa(p.nome,p.instagram,p.seguidores),esc(p.nicho||''),esc(p.cabelo||''),campo(p,'valor_reais','inputmode="decimal" placeholder="0"','Valor'),
-      `<select class="mx-ed" data-orc="${esc(p.id)}" data-c="status" aria-label="Status de ${esc(p.nome)}"><option value="">Sem registro</option>${opcoes.map(o=>`<option${o===p.status?' selected':''}>${esc(o)}</option>`).join('')}</select>`,
+    +mxChips([['','Todos',lista.length],...Object.entries(ap).map(([k,q])=>['ap:'+k,k,q]),...Object.entries(st).map(([k,q])=>[k,k,q])],mxChip)+inBusca()
+    +mxTabela(['Perfil','Aprovação','Status','Nicho','Cabelo','Valor (R$)','Retorno da Márcia'],l.map(p=>[mxPessoa(p.nome,p.instagram,p.seguidores),mxCampoAp(p),
+      `<select class="mx-ed" data-orc="${esc(p.id)}" data-c="status" aria-label="Status de ${esc(p.nome)}"><option value="">Sem registro</option>${opcoes.map(o=>`<option${o===p.status?' selected':''}>${esc(o)}</option>`).join('')}</select>`,esc(p.nicho||''),esc(p.cabelo||''),campo(p,'valor_reais','inputmode="decimal" placeholder="0"','Valor'),
       campo(p,'retorno_marcia','placeholder="Escrever"','Retorno da Márcia')]))}
 document.addEventListener('change',async e=>{const el=e.target.closest('[data-orc]');if(!el)return;
   const x=inflDados(),id=inflAba.slice(2),k=Object.keys(x.m.orcamentos||{}).find(k=>id===k||id.startsWith(k)),item=k&&x.m.orcamentos[k].find(p=>String(p.id)===el.dataset.orc);
   if(!item)return;const c=el.dataset.c,antes=item[c];let v=el.value.trim();
   if(c==='valor_reais'&&v!==''){const t=v.replace(/R\$|\s/g,'');const n=Number(t.includes(',')||/^\d{1,3}(\.\d{3})+$/.test(t)?t.replace(/\./g,'').replace(',','.'):t);
     if(!isFinite(n)){alert('Escreva o valor só com números.');el.value=antes??'';return}v=n;el.value=String(n).replace('.',',')}
-  item[c]=v===''?null:v;el.classList.add('salvando');document.querySelector('#mx-orc-k').innerHTML=mxSoma(mxOrcVista);
+  item[c]=v===''?null:v;el.classList.add('salvando');
+  if(c==='aprovacao_para_orcar'){el.classList.remove('a-sim','a-nao');if(mxAp(item))el.classList.add(mxAp(item))}document.querySelector('#mx-orc-k').innerHTML=mxSoma(mxOrcVista);
   const r=await notasApi({acao:'orcGrava',marca:x.marca,lista:k,id:item.id,campos:{[c]:v}});el.classList.remove('salvando');
   if(r.ok){el.classList.add('salvo');setTimeout(()=>el.classList.remove('salvo'),1500)}
-  else{item[c]=antes;el.value=antes??'';document.querySelector('#mx-orc-k').innerHTML=mxSoma(mxOrcVista);alert('Não salvou: '+(r.erro||'tente de novo.'))}});
+  else{item[c]=antes;el.value=antes??'';if(c==='aprovacao_para_orcar'){el.classList.remove('a-sim','a-nao');if(mxAp(item))el.classList.add(mxAp(item))}document.querySelector('#mx-orc-k').innerHTML=mxSoma(mxOrcVista);alert('Não salvou: '+(r.erro||'tente de novo.'))}});
 function mxSquads(s){const l=(s?.nomes||[]).filter(p=>inCasa(p.nome,p.instagram));
   if(!s?.nomes?.length)return '<section class="mx-box"><p class="mute">Nenhum squad montado.</p></section>';
   const nota=[].concat(s.consideracoes||[]).filter(v=>typeof v==='string'&&v).map(v=>'<p>'+esc(v)+'</p>').join('');
