@@ -400,6 +400,11 @@ textarea.mx-ed{width:100%;resize:vertical}
 .re-i{flex-wrap:wrap}.re-i .tx{flex:1 1 200px;overflow-wrap:anywhere}.re-d{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .re-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px;align-items:end}.re-f label{margin:0}.re-f input{width:100%}
 .brf{margin:0 0 16px}.brf summary{cursor:pointer;font-weight:700}.brf form{margin-top:14px}
+.re-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:14px;margin:16px 0}.re-card{position:relative;margin:0}.re-card strong{font-size:30px}.re-olho{font:inherit;font-size:13px;background:none;border:0;color:inherit;cursor:pointer;padding:4px 6px;text-decoration:underline;overflow-wrap:anywhere}.re-olho-c{position:absolute;top:10px;right:10px;text-decoration:none}
+.re-mes{margin:0 0 12px}.re-mes summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}.re-mes summary span{margin-left:auto}.re-tab{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}.re-tab th,.re-tab td{text-align:left;padding:9px 6px;border-top:1px solid #f0e2e6;vertical-align:top}
+.re-anexo{font:inherit;font-size:12px;background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer}.re-pago{background:var(--creme)}.re-pend{background:var(--rosa,#ffb9e0)}
+@media (max-width:1000px){.re-tab thead{display:none}.re-tab,.re-tab tbody,.re-tab tr{display:block}.re-tab tr{border-top:1px solid #f0e2e6;padding:10px 0}.re-tab td{display:flex;justify-content:space-between;gap:14px;border:0;padding:3px 0;text-align:right;overflow-wrap:anywhere}.re-tab td::before{content:attr(data-l);opacity:.65;text-align:left;flex:none}.re-tab td:empty{display:none}}
+#re-dlg{width:min(520px,94vw);max-height:90vh;border:0;border-radius:24px;padding:22px;background:#fff;color:var(--vinho)}#re-dlg::backdrop{background:#45000f80}#re-dlg label{display:block;margin:10px 0 0}#re-dlg input:not([type=checkbox]),#re-dlg select{width:100%}.re-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:10px}.re-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}#re-dlg .re-chips label{margin:0}.re-chips{position:relative}#re-dlg .re-chips input{position:absolute;opacity:0;width:1px;height:1px;padding:0;margin:0}.re-chips span{display:inline-block;border:1px solid #ecdde2;border-radius:99px;padding:8px 14px;cursor:pointer}.re-chips input:checked+span{background:var(--vinho);color:var(--creme)}.re-chips input:focus-visible+span{outline:2px solid var(--vinho)}
 </style>
 </head>
 <body>
@@ -1515,32 +1520,80 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-arq-
     b.replaceWith(a,s)}
   catch(err){b.textContent=rot;b.disabled=false;alert(err.message)}});
 
-/* reembolsos */
-let REEMB=null,reembCarga=null,reF={st:'',quem:''},reMax=40;
+/* reembolsos, como na agenda */
+let REEMB=null,reembCarga=null,reEdit=null;
+const reF={mes:'',st:'',cli:'',quem:'',q:''},reOlho={},reAbertos=new Set(),rePix=new Set();
+const RE_PESSOAS=['Paula','Carol','Beea','Sabrina','Jéssica','Oliver','Luiz','Paulo','Bruno'];
 const reais=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const reMes=k=>{const [a,m]=k.split('-');return m?['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'][m-1]+' de '+a:'Sem data'};
+const reDt=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(2,4):'';
+const reHoje=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const reUnicos=l=>[...new Set(l.filter(Boolean))].sort((a,b)=>a.localeCompare(b));
 async function reembCarrega(){if(reembCarga)return reembCarga;
   reembCarga=(async()=>{const r=await notasApi({acao:'reemb'});if(r.ok)REEMB=r;else alert(r.erro);reembCarga=null;render()})();return reembCarga}
-function reembImporta(j){const itens=j.reembolsos.map(r=>({id:String(r.id),data:r.data||'',cliente:r.cliente||'',acao:r.acao||'',motivo:r.motivo||'',quem:[].concat(r.quem||[]),paraQuem:r.paraQuem||'',pix:r.pix||'',valor:Number(r.valor)||0,status:r.status==='Pago'?'Pago':'Pendente',pagoEm:r.pagoEm||'',obs:r.obs||'',comprovantes:(r.comprovantes||[]).map(c=>c.nome)}));
-  const chaves={};for(const p of Object.values(j.pixPadraoPorPessoa||{}))chaves[p.nome]=p.pix;return{acao:'reembImporta',itens,chaves}}
-PAGES.reemb=()=>{const topo=t=>`<div class="head"><h1>Reembolsos</h1></div>${t}`;
+function reembImporta(j){const itens=j.reembolsos.map(r=>({id:String(r.id),data:r.data||'',cliente:r.cliente||'',acao:r.acao||'',motivo:r.motivo||'',quem:[].concat(r.quem||[]),paraQuem:r.paraQuem||'',pix:r.pix||'',valor:Number(r.valor)||0,status:r.status==='Pago'?'Pago':'Pendente',pagoEm:r.pagoEm||'',obs:r.obs||'',comprovantes:(r.comprovantes||[]).map(c=>({nome:c.nome}))}));
+  const chaves={};for(const p of Object.values(j.pixPadraoPorPessoa||{}))if(p.pix)chaves[p.nome]=p.pix;return{acao:'reembImporta',itens,chaves}}
+const reFiltra=()=>REEMB.itens.filter(i=>(!reF.mes||String(i.data).startsWith(reF.mes))&&(!reF.st||i.status===reF.st)&&(!reF.cli||i.cliente===reF.cli)&&(!reF.quem||i.paraQuem===reF.quem)&&(!reF.q||[i.cliente,i.acao,i.motivo,i.paraQuem,i.obs,...(i.quem||[])].join(' ').toLowerCase().includes(reF.q.toLowerCase()))).sort((a,b)=>String(b.data).localeCompare(String(a.data)));
+const reSoma=l=>l.reduce((a,i)=>a+i.valor,0);
+const reComp=i=>(i.comprovantes||[]).map(c=>c.arq?`<button class="re-anexo" data-arq-b="${esc(c.arq)}" data-arq-t="${esc(c.nome.replace(/\.\w+$/,''))}">📎 ${esc(c.nome)}</button>`:`<small class="mute">📎 ${esc(c.nome)}</small>`).join(' ');
+const reLinha=i=>`<tr><td data-l="Data">${reDt(i.data)}</td><td data-l="Cliente">${esc(i.cliente)}</td><td data-l="Ação">${esc(i.acao)}</td><td data-l="Motivo"><span>${esc(i.motivo)}${i.obs?`<br><small class="mute">${esc(i.obs)}</small>`:''}${i.comprovantes?.length?'<br>'+reComp(i):''}</span></td><td data-l="Quem foi">${esc((i.quem||[]).join(', '))}</td><td data-l="Reembolso para">${esc(i.paraQuem)}</td><td data-l="Chave Pix">${i.pix?`<button class="re-olho" data-re="pix" data-v="${esc(i.id)}" aria-label="Mostrar ou esconder a chave">${rePix.has(i.id)?esc(i.pix):'👁 ••••••'}</button>`:''}</td><td data-l="Valor"><b>${reais(i.valor)}</b></td><td data-l="Status"><span class="mx-pill re-${i.status==='Pago'?'pago':'pend'}">${i.status==='Pago'?('Pago '+reDt(i.pagoEm).slice(0,5)):'A pagar'}</span></td><td><button class="re-olho" data-re="editar" data-v="${esc(i.id)}">Editar</button></td></tr>`;
+PAGES.reemb=()=>{const topo=t=>`<div class="head"><h1>Reembolsos</h1>${REEMB&&ui.role==='equipe'?'<button class="p" data-re="novo">+ Novo reembolso</button>':''}</div>${t}`;
   if(ui.role!=='equipe'||!ligado())return topo('<p class="mute">Área da equipe, no site com login.</p>');
   if(!REEMB){reembCarrega();return topo('<p class="mute">Carregando…</p>')}
-  const R=REEMB,todos=[...R.itens].sort((a,b)=>String(b.data).localeCompare(String(a.data))),pessoas=[...new Set(todos.map(i=>i.paraQuem).filter(Boolean))].sort();
-  const l=todos.filter(i=>(!reF.st||i.status===reF.st)&&(!reF.quem||i.paraQuem===reF.quem)),soma=x=>x.reduce((a,i)=>a+i.valor,0),pend=l.filter(i=>i.status!=='Pago');
-  const meu=R.master?'':R.pessoa;
-  return topo(`${inKpis([[reais(soma(pend)),'a pagar'],[reais(soma(l)-soma(pend)),'pago'],[reais(soma(l)),'total'],[l.length,'lançamentos']])}
+  const R=REEMB,l=reFiltra(),pend=l.filter(i=>i.status!=='Pago'),pagos=l.filter(i=>i.status==='Pago');
+  const card=(k,v,t)=>`<section class="tile re-card"><button class="re-olho re-olho-c" data-re="olho" data-v="${k}" aria-label="Mostrar ou esconder o valor">👁</button><strong>${reOlho[k]?reais(v):'R$ ••••'}</strong><p class="mute">${t}</p></section>`;
+  const sel=(id,vazio,ops,v)=>`<select id="${id}" aria-label="${vazio}">${agOpcoes([['',vazio],...ops],v)}</select>`;
+  const meses={};for(const i of l)(meses[String(i.data).slice(0,7)]??=[]).push(i);
+  return topo(`<p class="mute">Visitas presenciais: Uber, combustível, alimentação e envios. Histórico completo desde 2024.</p>
+  <div class="re-cards">${card('p',reSoma(pend),`A pagar · ${pend.length} lançamentos`)}${card('g',reSoma(pagos),`Pago · ${pagos.length} lançamentos`)}${card('t',reSoma(l),'Total no filtro')}</div>
+  <div class="row ag-bar">${sel('re-mes','Todos os meses',reUnicos(R.itens.map(i=>String(i.data).slice(0,7))).reverse().map(k=>[k,reMes(k)]),reF.mes)}<div class="seg2">${[['','Todos'],['Pendente','A pagar'],['Pago','Pagos']].map(([v,t])=>`<button data-re="st" data-v="${v}" aria-pressed="${reF.st===v}">${t}</button>`).join('')}</div>${sel('re-cli','Todos os clientes',reUnicos(R.itens.map(i=>i.cliente)).map(c=>[c,c]),reF.cli)}${sel('re-quem','Todas as pessoas',reUnicos(R.itens.map(i=>i.paraQuem)).map(c=>[c,c]),reF.quem)}<input id="re-q" type="search" placeholder="Buscar" aria-label="Buscar" value="${esc(reF.q)}"></div>
   ${!R.master&&!R.pessoa?'<p class="note">Um master ainda precisa ligar o seu login ao seu nome para os lançamentos antigos aparecerem.</p>':''}
-  <div class="row ag-bar"><select id="re-st" aria-label="Status">${agOpcoes([['','Todos os status'],['Pendente','Pendente'],['Pago','Pago']],reF.st)}</select>${R.master?`<select id="re-q" aria-label="Pessoa">${agOpcoes([['','Todas as pessoas'],...pessoas.map(p=>[p,p])],reF.quem)}</select>`:''}</div>
-  ${inLista(l.slice(0,reMax).map(i=>`<div class="item re-i"><div class="tx"><b>${reais(i.valor)} · ${esc(i.paraQuem)}</b><div class="mute">${inJunta(inDt(i.data),esc(i.cliente),esc(i.acao),esc(i.motivo))}</div>${i.pix?`<div class="mute">Pix: ${esc(i.pix)}</div>`:''}${i.obs?`<div class="mute">${esc(i.obs)}</div>`:''}${i.comprovantes?.length?`<div class="mute">Comprovante na plataforma antiga: ${esc(i.comprovantes.join(', '))}</div>`:''}</div><div class="re-d"><span class="mx-pill">${esc(i.status)}${i.pagoEm?' · '+inDt(i.pagoEm):''}</span>${R.master?`<button data-re="${i.status==='Pago'?'Pendente':'Pago'}" data-v="${esc(i.id)}">${i.status==='Pago'?'Voltar para pendente':'Marcar como pago'}</button>`:''}</div></div>`),'Nenhum lançamento.')}
-  ${l.length>reMax?'<div class="row"><button data-re="mais">Ver mais</button></div>':''}
-  <h2 style="margin-top:30px">Novo lançamento</h2><form id="f-re" class="tile re-f"><label>Data<input name="data" type="date" required></label><label>Valor (R$)<input name="valor" inputmode="decimal" required></label><label>Cliente<input name="cliente"></label><label>Ação ou evento<input name="acao"></label><label>Tipo de despesa<input name="motivo" placeholder="Uber, alimentação, envio…"></label><label>Para quem<input name="paraQuem" value="${esc(meu)}" required></label><label>Chave Pix<input name="pix" value="${esc(R.chaves?.[meu]||'')}"></label><label>Observação<input name="obs"></label><button class="p">Lançar</button></form>
-  ${R.master?`<h2 style="margin-top:30px">Ligar login a uma pessoa</h2><form id="f-re-l" class="tile re-f"><label>Login<input name="login" placeholder="equipe06" required></label><label>Nome nos lançamentos<input name="pessoa" list="re-nomes" required></label><datalist id="re-nomes">${pessoas.map(p=>`<option value="${esc(p)}">`).join('')}</datalist><button class="p">Ligar</button></form>`:''}`)};
+  ${Object.entries(meses).map(([k,m])=>{const a=reSoma(m.filter(i=>i.status!=='Pago'));return `<details class="tile re-mes" data-mes="${k}" ${reAbertos.has(k)?'open':''}><summary><b>${reMes(k)}</b> <small>· ${m.length}</small><span>${reais(reSoma(m))} · ${a?reais(a)+' a pagar':'tudo pago'}</span></summary><table class="re-tab"><thead><tr>${['Data','Cliente','Ação','Motivo','Quem foi','Reembolso para','Chave Pix','Valor','Status',''].map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${m.map(reLinha).join('')}</tbody></table></details>`}).join('')||'<section class="tile"><p class="mute">Nenhum lançamento.</p></section>'}
+  ${R.master?`<h2 style="margin-top:30px">Ligar login a uma pessoa</h2><form id="f-re-l" class="tile re-f"><label>Login<input name="login" placeholder="equipe06" required></label><label>Nome nos lançamentos<input name="pessoa" required></label><button class="p">Ligar</button></form>`:''}`)};
+const reDlg=document.createElement('dialog');reDlg.id='re-dlg';document.body.append(reDlg);
+function reForm(i){reEdit=i;const R=REEMB,v=i||{data:reHoje(),quem:[],status:'Pendente',comprovantes:[],paraQuem:R.master?'':R.pessoa},trava=R.master?'':'disabled';
+  const clientes=reUnicos([...R.itens.map(x=>x.cliente),...(db.agenda||[]).map(t=>t.marca),v.cliente]),pessoas=reUnicos([...RE_PESSOAS,v.paraQuem,...(v.quem||[])]);
+  reDlg.innerHTML=`<form id="f-re"><div class="line"><h2>${i?'Editar reembolso':'Novo reembolso'}</h2><button type="button" data-re="fechar" aria-label="Fechar">✕</button></div>
+  <div class="re-2"><label>Data<input name="data" type="date" required value="${esc(v.data)}"></label><label>Valor (R$)<input name="valor" inputmode="decimal" placeholder="0,00" required value="${i?v.valor.toFixed(2).replace('.',','):''}"></label></div>
+  <label>Cliente<input name="cliente" list="re-clientes" placeholder="Escolha o cliente" value="${esc(v.cliente||'')}"></label><datalist id="re-clientes">${clientes.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+  <label>Ação<input name="acao" placeholder="Ex: almoço influs, integração presencial, evento" value="${esc(v.acao||'')}"></label><label>Motivo<input name="motivo" placeholder="Ex: Uber ida" value="${esc(v.motivo||'')}"></label>
+  <p class="mute">Quem foi (pode ser mais de uma pessoa)</p><div class="re-chips">${pessoas.map(p=>`<label><input type="checkbox" name="quem" value="${esc(p)}" ${(v.quem||[]).includes(p)?'checked':''}><span>${esc(p)}</span></label>`).join('')}</div><input name="outra" placeholder="Outra pessoa (ex: Matheus)" aria-label="Outra pessoa">
+  <div class="re-2"><label>Reembolso para<input name="paraQuem" list="re-pessoas" placeholder="Escolha" required value="${esc(v.paraQuem||'')}"></label><label>Status<select name="status" ${trava}>${agOpcoes([['Pendente','A pagar'],['Pago','Pago']],v.status)}</select></label></div><datalist id="re-pessoas">${pessoas.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
+  <label>Pago em<input name="pagoEm" type="date" ${trava} value="${esc(v.pagoEm||'')}"></label>
+  <label>Chave Pix de quem recebe<input name="pix" type="password" autocomplete="off" placeholder="CPF, CNPJ, celular, e-mail ou chave aleatória" value="${esc(v.pix||R.chaves?.[v.paraQuem]||'')}"></label><button type="button" class="re-olho" data-re="verpix">👁 Mostrar ou esconder</button>
+  <label class="chk"><input type="checkbox" name="padrao" checked> Guardar como chave padrão de quem recebe</label>
+  <label>Observação<input name="obs" placeholder="Opcional" value="${esc(v.obs||'')}"></label>
+  <label>Comprovante (foto, print, HEIC do iPhone ou PDF)<input name="comp" type="file" multiple accept="image/*,.pdf,.heic"></label>${v.comprovantes?.length?'<p>'+reComp(v)+'</p>':''}
+  <p class="note" role="status" hidden></p><div class="row">${i&&(R.master||v.status!=='Pago')?'<button type="button" data-re="apagar">Excluir</button>':''}<button type="button" data-re="fechar">Cancelar</button><button class="p">Salvar</button></div></form>`;
+  reDlg.showModal()}
+async function reArquivo(f){let ext='pdf',blob=f;
+  if(!/\.pdf$/i.test(f.name)){let img;try{img=await createImageBitmap(f)}catch(e){throw new Error('Não consegui abrir "'+f.name+'" neste aparelho. Envie como JPG ou print.')}
+    const e=Math.min(1,2000/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*e;c.height=img.height*e;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+    blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.86));ext='jpg'}
+  if(blob.size>30e6)throw new Error('"'+f.name+'" é grande demais.');
+  const arq='comp-'+[...crypto.getRandomValues(new Uint8Array(8))].map(n=>n.toString(16).padStart(2,'0')).join('')+'.'+ext;await arqEnvia(new File([blob],arq));return{nome:f.name,arq}}
 async function reembManda(d){const r=await notasApi(d);if(!r.ok){alert(r.erro||'Não deu certo.');return false}await reembCarrega();return true}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-re]');if(!b)return;if(b.dataset.re==='mais'){reMax+=40;render();return}b.disabled=true;reembManda({acao:'reembGrava',id:b.dataset.v,status:b.dataset.re})});
-document.addEventListener('change',e=>{if(e.target.id==='re-st'){reF.st=e.target.value;reMax=40;render()}if(e.target.id==='re-q'){reF.quem=e.target.value;reMax=40;render()}});
-document.addEventListener('submit',e=>{const f=e.target;if(f.id!=='f-re'&&f.id!=='f-re-l')return;e.preventDefault();const o=Object.fromEntries(new FormData(f));
+document.addEventListener('click',e=>{const b=e.target.closest('[data-re]');if(!b)return;const a=b.dataset.re,v=b.dataset.v;
+  if(a==='novo')return reForm(null);
+  if(a==='editar')return reForm(REEMB.itens.find(i=>i.id===v));
+  if(a==='fechar')return reDlg.close();
+  if(a==='verpix'){const x=reDlg.querySelector('[name=pix]');x.type=x.type==='password'?'text':'password';return}
+  if(a==='apagar'){if(confirm('Excluir este reembolso?'))reembManda({acao:'reembGrava',apaga:reEdit.id}).then(ok=>ok&&reDlg.close());return}
+  if(a==='olho')reOlho[v]=!reOlho[v];if(a==='st')reF.st=v;if(a==='pix')rePix.has(v)?rePix.delete(v):rePix.add(v);render()});
+document.addEventListener('toggle',e=>{const k=e.target.dataset?.mes;if(k!==undefined)e.target.open?reAbertos.add(k):reAbertos.delete(k)},true);
+document.addEventListener('change',e=>{const c={'re-mes':'mes','re-cli':'cli','re-quem':'quem','re-q':'q'}[e.target.id];if(c){reF[c]=e.target.value;if(c==='mes'&&reF.mes)reAbertos.add(reF.mes);render()}
+  if(e.target.name==='paraQuem'&&e.target.form?.id==='f-re'){const k=REEMB.chaves?.[e.target.value];e.target.form.pix.value=k||''}});
+document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='f-re'&&f.id!=='f-re-l')return;e.preventDefault();const d=new FormData(f),o=Object.fromEntries(d);
   if(f.id==='f-re-l')return reembManda({acao:'reembLiga',login:o.login.trim(),pessoa:o.pessoa.trim()}).then(ok=>ok&&alert('Ligado.'));
-  o.valor=mxNumero(o.valor);if(!(o.valor>0))return alert('Escreva o valor, por exemplo 34,90.');reembManda({acao:'reembGrava',item:o})});
+  const m=f.querySelector('.note'),b=f.querySelector('.p'),diz=t=>{m.textContent=t;m.hidden=false};
+  const valor=mxNumero(o.valor);if(!(valor>0))return diz('Escreva o valor, por exemplo 34,90.');
+  b.disabled=true;
+  try{const comps=[...(reEdit?.comprovantes||[])];
+    for(const x of f.comp.files){diz('Enviando '+x.name+'…');comps.push(await reArquivo(x))}
+    const quem=d.getAll('quem');if(o.outra?.trim())quem.push(o.outra.trim());
+    const item={id:reEdit?.id||'',data:o.data,valor,cliente:o.cliente,acao:o.acao,motivo:o.motivo,quem,paraQuem:o.paraQuem,status:f.status.value,pagoEm:f.pagoEm.value,pix:o.pix,obs:o.obs,comprovantes:comps};
+    await manda({acao:'reembGrava',item,padrao:!!o.padrao});reDlg.close();reAbertos.add(o.data.slice(0,7));await reembCarrega();avisa('Reembolso salvo.',4000)}
+  catch(err){diz(err.message)}b.disabled=false});
 NAV.equipe.push(['reemb','Reembolsos']);ICONS.reemb='M4 6h16v12H4zM4 10h16';
 const secaoReemb=()=>ui.role!=='equipe'||!API?'':`<h2 style="margin-top:30px">Reembolsos</h2><section class="tile"><p class="mute">Lançar e acompanhar reembolsos da equipe.</p><div class="row"><button class="p" data-a="go" data-v="reemb">Abrir reembolsos</button></div></section>`;
 {const base=PAGES.perfil;PAGES.perfil=()=>base()+secaoReemb()}
