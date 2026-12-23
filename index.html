@@ -306,6 +306,7 @@ nav button{position:relative}nav button[data-n]::after{content:attr(data-n);posi
 @media (max-width:760px){#nav{overflow-x:auto;justify-content:flex-start;scrollbar-width:none}#nav button{flex:0 0 auto;min-width:62px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .play{position:absolute;left:50%;top:50%;translate:-50% -50%;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--creme);color:var(--vinho);font-size:22px;text-decoration:none;z-index:1;animation:halo 4s ease-out infinite}
+.abas{position:sticky;top:0;z-index:2;margin:8px 0 14px}#pv[hidden],#nt[hidden]{display:none}.nota-est button{font-size:28px;line-height:1;padding:6px 10px;color:var(--laranja)}.estrelas{color:var(--laranja);letter-spacing:2px}#nt textarea{width:100%}
 </style>
 </head>
 <body>
@@ -1124,6 +1125,84 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='f-conta')return;e
   if(!r.ok)return diz(r.erro);
   if(r.login!==antigo&&db.perfis?.[antigo]){db.perfis[r.login]=db.perfis[antigo];delete db.perfis[antigo];save()}
   store('sessionStorage','wec-user',r.login);f.nova.value=f.rep.value=f.atual.value='';diz('Salvo.')});
+
+/* notas do cliente sobre o arquivo: avaliacao e anotacoes, enviadas para a equipe pelo servidor */
+const podeAnotar=()=>API?ehCliente():ui.role==='cliente';
+async function notasApi(dados){if(!API){db.notas??=[];if(dados.acao==='nota'){db.notas.push({quando:Date.now(),marca:dados.marca,nome:'Cliente',doc:dados.doc,pagina:dados.pagina,estrelas:dados.estrelas,texto:dados.texto});save()}return {ok:true,notas:db.notas}}
+  try{return await (await fetch(API,{method:'POST',body:JSON.stringify({...dados,token:store('sessionStorage','wec-token')})})).json()}catch(e){return {ok:false,erro:'Não consegui falar com o servidor. Confira a internet.'}}}
+const cartaoNota=(n,completo)=>`<div class="item"><div class="tx"><b>${completo?`${esc(n.marca)} · ${esc(n.doc)}`:esc(n.nome||'Você')}</b><div class="estrelas" aria-label="${+n.estrelas} de 5">${n.estrelas?'★'.repeat(n.estrelas)+'☆'.repeat(5-n.estrelas):''}</div><div>${esc(n.texto)}</div><div class="mute">${completo?esc(n.nome)+' · ':''}${n.pagina?'página '+esc(n.pagina)+' · ':''}${new Date(n.quando).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</div></div></div>`;
+async function listaNotas(el,doc,marca){const r=await notasApi({acao:'notas'});if(!el.isConnected)return;
+  if(!r.ok){el.innerHTML=`<p class="note">${esc(r.erro||'Não consegui carregar as notas.')}</p>`;return}
+  const l=(r.notas||[]).filter(n=>n.doc===doc&&String(n.marca).toLowerCase()===marca.toLowerCase()).reverse();
+  el.innerHTML=l.map(n=>cartaoNota(n)).join('')||'<p class="mute">Nenhuma nota neste arquivo ainda.</p>'}
+const verBase=view;
+view=function(doc){const feito=verBase(doc),pv=$('#pv'),marca=CLIENTS[doc.c]??CLIENTS[ui.c];
+  pv.insertAdjacentHTML('beforebegin',`<div class="seg2 abas"><button type="button" data-nt="doc" aria-pressed="true">Documento</button><button type="button" data-nt="notas" aria-pressed="false">Notas</button></div><div id="nt" hidden></div>`);
+  const nt=$('#nt');
+  nt.innerHTML=`${podeAnotar()?`<form id="f-nota"><p class="mute">Como você avalia este material?</p><div class="nota-est" role="group" aria-label="Avaliação">${[1,2,3,4,5].map(i=>`<button type="button" data-est="${i}" aria-label="${i} de 5" aria-pressed="false">☆</button>`).join('')}</div>
+    <label for="nt-p">Página (se for sobre uma só)</label><input id="nt-p" name="pagina" inputmode="numeric" maxlength="4">
+    <label for="nt-t">Suas anotações</label><textarea id="nt-t" name="texto" rows="5" maxlength="2000" placeholder="O que gostou e o que quer mudar"></textarea>
+    <p id="nt-m" class="note" role="status" hidden></p><div class="row"><button class="p">Enviar para a equipe</button></div></form><h3>Notas enviadas</h3>`:'<h3>Notas do cliente</h3>'}<div id="nt-l" class="list"><p class="mute">Carregando…</p></div>`;
+  nt.dataset.doc=doc.title;nt.dataset.marca=marca;
+  return feito};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-nt]');
+  if(a){const notas=a.dataset.nt==='notas';$('#pv').hidden=notas;$('#nt').hidden=!notas;document.querySelectorAll('[data-nt]').forEach(b=>b.setAttribute('aria-pressed',b===a));if(notas)listaNotas($('#nt-l'),$('#nt').dataset.doc,$('#nt').dataset.marca);$('#dlg').scrollTop=0;return}
+  const s=e.target.closest('[data-est]');if(s){const n=+s.dataset.est;s.parentNode.dataset.n=n;[...s.parentNode.children].forEach((b,i)=>{b.textContent=i<n?'★':'☆';b.setAttribute('aria-pressed',i===n-1)})}});
+document.addEventListener('submit',async e=>{if(e.target.id!=='f-nota')return;e.preventDefault();const f=e.target,m=$('#nt-m'),bt=f.querySelector('button.p'),nt=$('#nt'),diz=t=>{m.textContent=t;m.hidden=false;bt.disabled=false};
+  const texto=f.elements.texto.value.trim(),est=f.querySelector('.nota-est'),estrelas=+est.dataset.n||0;
+  if(!texto&&!estrelas)return diz('Escreva uma anotação ou dê uma avaliação.');
+  bt.disabled=true;const r=await notasApi({acao:'nota',doc:nt.dataset.doc,marca:nt.dataset.marca,pagina:f.elements.pagina.value.trim(),estrelas,texto});
+  if(!r.ok)return diz(r.erro||'Não consegui enviar.');
+  f.reset();delete est.dataset.n;[...est.children].forEach(b=>{b.textContent='☆';b.setAttribute('aria-pressed','false')});diz('Enviado para a equipe.');listaNotas($('#nt-l'),nt.dataset.doc,nt.dataset.marca)});
+const notasRender=render;
+render=function(){notasRender();
+  if(ui.page!=='hoje'||ui.role!=='equipe')return;
+  $('#view').insertAdjacentHTML('beforeend','<h2>Notas dos clientes</h2><div id="nt-hoje" class="list"><p class="mute">Carregando…</p></div>');
+  const el=$('#nt-hoje');notasApi({acao:'notas'}).then(r=>{if(!el.isConnected)return;el.innerHTML=r.ok?(r.notas||[]).slice(-10).reverse().map(n=>cartaoNota(n,true)).join('')||'<p class="mute">Nenhuma nota recebida.</p>':`<p class="note">${esc(r.erro||'Não consegui carregar as notas.')}</p>`})};
+
+/* masters criam novos acessos de cliente e de equipe */
+const PAPEIS={cliente:'Cliente',equipe:'Equipe',master:'Master'};
+async function listaPessoas(){const el=$('#ps-l');if(!el)return;const r=await notasApi({acao:'pessoas'});if(!el.isConnected)return;
+  el.innerHTML=r.ok?r.pessoas.map(p=>`<div class="item"><div class="av">${esc((p.nome||p.login)[0].toUpperCase())}</div><div class="tx"><b>${esc(p.nome||p.login)}</b><div class="mute">${esc(p.login)} · ${PAPEIS[p.papel]||'Equipe'}${p.marca?' · '+esc(p.marca):''}</div></div></div>`).join(''):`<p class="note">${esc(r.erro||'Não consegui carregar os acessos.')}</p>`}
+const pessoasPagina=PAGES.clientes;
+PAGES.clientes=()=>pessoasPagina()+(!API?'<h2 style="margin-top:30px">Acessos</h2><p class="mute">Criar acessos funciona no site com login.</p>':!agMaster()?'':`<h2 style="margin-top:30px">Novo acesso</h2><section class="tile"><form id="f-ps">
+  <label for="ps-t">Tipo</label><select id="ps-t" name="papel"><option value="cliente">Cliente</option><option value="equipe">Equipe</option><option value="master">Master (cria acessos e demandas)</option></select>
+  <label for="ps-n">Nome da pessoa</label><input id="ps-n" name="nome" maxlength="40" required>
+  <label for="ps-m">Marca (só para cliente)</label><input id="ps-m" name="marca" maxlength="40" list="ps-marcas"><datalist id="ps-marcas">${CLIENTS.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+  <label for="ps-u">Login</label><input id="ps-u" name="login" autocomplete="off" autocapitalize="none" minlength="3" maxlength="30" required>
+  <label for="ps-s">Senha inicial (8 ou mais caracteres)</label><input id="ps-s" name="senha" type="password" autocomplete="new-password" minlength="8" maxlength="60" required>
+  <p id="ps-a" class="note" role="status" hidden></p><div class="row"><button class="p">Criar acesso</button></div></form></section><h2>Acessos criados</h2><div id="ps-l" class="list"><p class="mute">Carregando…</p></div>`);
+const pessoasRender=render;
+render=function(){pessoasRender();if(ui.page==='clientes'&&ui.role==='equipe')listaPessoas()};
+document.addEventListener('submit',async e=>{if(e.target.id!=='f-ps')return;e.preventDefault();const f=e.target,el=f.elements,m=$('#ps-a'),bt=f.querySelector('button.p'),diz=t=>{m.textContent=t;m.hidden=false;bt.disabled=false};
+  bt.disabled=true;const r=await notasApi({acao:'criarPessoa',papel:el.papel.value,nome:el.nome.value.trim(),marca:el.marca.value.trim(),login:el.login.value.trim().toLowerCase(),senha:el.senha.value});
+  if(!r.ok)return diz(r.erro||'Não consegui criar o acesso.');
+  f.reset();diz('Acesso criado: '+r.login+'. Passe o login e a senha para a pessoa.');listaPessoas()});
+
+/* apagar o que subiu sem querer: vai para a lixeira deste aparelho e pode voltar */
+db.lixeira??=[];
+function apagar(lista,id){const i=db[lista].findIndex(d=>String(d.id)===String(id));if(i<0)return;const d=db[lista][i];
+  if(!confirm('Apagar "'+d.title+'"? Ele sai da tela do cliente. Dá para restaurar em Materiais > Apagar.'))return;
+  db[lista].splice(i,1);db.lixeira.push({lista,d,quando:Date.now()});save();render()}
+PAGES.apagar=()=>{const todos=['docs','days'].flatMap(k=>db[k].map(d=>({k,d}))).filter(x=>x.d.c===ui.c).sort((a,b)=>b.d.date.localeCompare(a.d.date));
+  const item=(d,botao)=>`<div class="item"><div class="tx"><b>${esc(d.title)}</b><div class="mute">${TIPO[d.tipo]||'Conteúdo'} · ${br(d.date)} · ${esc(d.st)}${d.file?' · '+esc(d.file):''}</div></div>${botao}</div>`;
+  const lixo=db.lixeira.map((x,i)=>({...x,i})).filter(x=>x.d.c===ui.c).reverse();
+  return `<div class="head"><h1>Apagar</h1><p class="mute">Grade, conteúdos e briefings de ${esc(CLIENTS[ui.c])}.</p></div>
+  <div class="list">${todos.map(x=>item(x.d,`<button data-ap="${x.k}" data-v="${x.d.id}">Apagar</button>`)).join('')||'<p class="mute">Nada para apagar.</p>'}</div>
+  <h2 style="margin-top:30px">Lixeira</h2><div class="list">${lixo.map(x=>item(x.d,`<button data-rs="${x.i}">Restaurar</button>`)).join('')||'<p class="mute">A lixeira está vazia.</p>'}</div>`};
+NAV.equipe.push(['apagar','Apagar']);ICONS.apagar='M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13';
+const apagarRender=render;
+render=function(){apagarRender();
+  if(ui.role!=='equipe'){if(ui.page==='apagar'){ui.page='aprovar';apagarRender()}return}
+  const nav=$('#nav [data-v=apagar]');if(nav)nav.hidden=true;
+  if(ui.page==='apagar'){$('#view').insertAdjacentHTML('afterbegin',switchMat());$('#nav [data-v=materiais]')?.setAttribute('aria-current','page')}
+  if(ui.page!=='apagar'&&!MATERIAIS.some(m=>m[0]===ui.page))return;
+  $('#view .seg2')?.insertAdjacentHTML('beforeend',`<button data-a="go" data-v="apagar" aria-pressed="${ui.page==='apagar'}">Apagar</button>`);
+  /* botao tambem no proprio cartao */
+  $('#view').querySelectorAll('[data-v]').forEach(b=>{const cartao=b.closest('.tile,.card,article');if(!cartao||cartao.querySelector('[data-ap]')||b.closest('.seg2'))return;
+    const k=['docs','days'].find(k=>db[k].some(d=>String(d.id)===b.dataset.v&&d.c===ui.c));if(k)cartao.insertAdjacentHTML('beforeend',`<div class="row"><button data-ap="${k}" data-v="${b.dataset.v}">Apagar</button></div>`)})};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-ap]');if(a){e.stopPropagation();return apagar(a.dataset.ap,a.dataset.v)}
+  const r=e.target.closest('[data-rs]');if(r){const x=db.lixeira.splice(+r.dataset.rs,1)[0];if(x)db[x.lista].push(x.d);save();render()}},true);
 
 const who=API&&!store('sessionStorage','wec-token')?null:store('sessionStorage','wec-in');
 if(who)enter(who);else{showGate();if(!store('localStorage','wec-intro'))showIntro()}
