@@ -806,7 +806,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-pdf]
   catch(err){say('Não foi possível baixar o PDF nesta tela. Se o navegador pediu permissão, aceite e tente de novo.')}b.disabled=false});
 
 /* entrada: apresentacao (uma vez), login e opcao de rever */
-let API='';  /* endereco do servidor (servidor/Codigo.gs). As senhas ficam la, nunca nesta pagina. */
+let API=location.hostname.endsWith('github.io')?'https://script.google.com/macros/s/AKfycbz8tupPQwwAYojF066vpVp2ZZ9Ghuqi7BDpJo6MLaENNZKn7v1czJo8SC4aAZfrimnLBg/exec':'';  /* endereco do servidor (servidor/Codigo.gs). As senhas ficam la, nunca nesta pagina. */
 const store=(s,k,v)=>{try{const x=window[s];if(v===undefined)return x.getItem(k);v===null?x.removeItem(k):x.setItem(k,v)}catch(e){return null}};
 const BOLT='<svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>';
 const layer=(id,cls)=>{const d=document.createElement('div');d.id=id;d.className=cls;d.hidden=true;document.body.append(d);return d};
@@ -1088,7 +1088,7 @@ foot.innerHTML='<button data-f="intro">Como usar o app</button><button data-f="o
 document.querySelector('main').append(foot);
 foot.addEventListener('click',e=>{const a=e.target.dataset.f;if(a==='intro')showIntro();if(a==='out'){store('sessionStorage','wec-token',null);showGate()}});
 
-const who=store('sessionStorage','wec-in');
+const who=API&&!store('sessionStorage','wec-token')?null:store('sessionStorage','wec-in');
 if(who)enter(who);else{showGate();if(!store('localStorage','wec-intro'))showIntro()}
 
 </script>
